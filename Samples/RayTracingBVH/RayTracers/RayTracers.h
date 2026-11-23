@@ -75,7 +75,7 @@ void RayTracerBVHSIMD_DrawTraversal(const RayTracerFrameParameters& RayTracingPa
 
 struct PathTracerFrameParameters
 {
-    GLTF::CPUScene* Scene = nullptr;
+    Scene::CPUScene* Scene = nullptr;
     TLAS* AccelerationStructure = nullptr;
     std::span<const BLAS> BLASes = {};
     RayShadingParameters Shading = {};
