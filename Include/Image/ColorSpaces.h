@@ -71,14 +71,7 @@ struct ColorState
 extern const char* ColorSpacesNames[ColorState::CS_Count];
 extern const char* GammaTypesNames[ColorState::G_Count];
 
-// Calculates conversion matrix to XYZ coords from RGB coords defined respective to the gamut provided by the input chromaticity values for color primaries
-// The same RGB coords will output different XYZ coords depending on the gamut the RGB space is defined in...
-Math::Matrix3f CalculateRGBtoXYZConversionMat( Math::Vector2f chromaRed, Math::Vector2f chromaGreen, Math::Vector2f chromaBlue, Math::Vector2f chromaWhite = /*D65*/ Math::Vector2f( 0.31270f, 0.32900f ) );
-
-// Calculates conversion matrix to XYZ coords from RGB coords defined respective to the gamut provided by the input chromaticity values for color primaries
-// The same RGB coords will output different XYZ coords depending on the gamut the RGB space is defined in...
-//Assuming the white point luminance Y value is 100 like standardised in D65 mid-day sunlight (which is also the standard white in REC 709)
-Math::Matrix3f CalculateRGBtoXYZConversionMatLuminanceAware( Math::Vector2f chromaRed, Math::Vector2f chromaGreen, Math::Vector2f chromaBlue, float WhitePointLuminance = 100.0f, Math::Vector2f chromaWhite = /*D65*/ Math::Vector2f( 0.31270f, 0.32900f ) );
+Math::Matrix3f CalculateRGBtoXYZMatrix( Math::Vector2f chromaRed, Math::Vector2f chromaGreen, Math::Vector2f chromaBlue, Math::Vector2f chromaWhite = /*D65*/ Math::Vector2f( 0.31270f, 0.32900f ), float YLuma = 1.0 );
 
 namespace RGB
 {    
@@ -191,7 +184,7 @@ namespace Rec709
     // https://en.wikipedia.org/wiki/Rec._709
     INLINE Math::Matrix3f ToXYZ() 
     { 
-        return CalculateRGBtoXYZConversionMat( Red(), Green(), Blue(), WhitePoint());
+        return CalculateRGBtoXYZMatrix( Red(), Green(), Blue(), WhitePoint());
     }
 
     INLINE Math::Matrix3f FromXYZ() { return Inverse(ToXYZ()); }
@@ -230,7 +223,7 @@ namespace DciP3D65
     // https://en.wikipedia.org/wiki/DCI-P3
     INLINE Math::Matrix3f ToXYZ() 
     { 
-        return CalculateRGBtoXYZConversionMat( Red(), Green(), Blue(), WhitePoint());
+        return CalculateRGBtoXYZMatrix( Red(), Green(), Blue(), WhitePoint());
     }
 
     INLINE Math::Matrix3f FromXYZ() { return Inverse(ToXYZ()); }
@@ -246,7 +239,7 @@ namespace Rec2020
     // https://en.wikipedia.org/wiki/Rec._2020
     INLINE Math::Matrix3f ToXYZ() 
     { 
-        return CalculateRGBtoXYZConversionMat( Red(), Green(), Blue(), WhitePoint());
+        return CalculateRGBtoXYZMatrix( Red(), Green(), Blue(), WhitePoint());
     }
 
     INLINE Math::Matrix3f FromXYZ() { return Inverse(ToXYZ()); }
@@ -266,18 +259,10 @@ namespace Rec2100
 
 namespace ArriLogC
 {
-    // http://strattoncamera.com/pdf/11-06-30_Alexa_LogC_Curve.pdf
-    // For EI 800
-    struct EI800
-    {
-        static constexpr double cut = 0.010591;
-        static constexpr double a = 5.555556;
-        static constexpr double b = 0.052272;
-        static constexpr double c = 0.247190;
-        static constexpr double d = 0.385537;
-        static constexpr double e = 5.367655;
-        static constexpr double f = 0.092809;
-    };
+    INLINE Math::Vector2f WhitePoint()    {return D65::WhitePoint();}
+    INLINE Math::Vector2f Red()           {return Math::Vector2f(0.6840f, 0.3130f);}
+    INLINE Math::Vector2f Green()         {return Math::Vector2f(0.2210f, 0.8480f);}
+    INLINE Math::Vector2f Blue()          {return Math::Vector2f(0.0861f, -0.1020f);}
 
     const Math::Matrix3f CSArriLogCToCSXYZMat
     {
@@ -295,37 +280,150 @@ namespace ArriLogC
         -0.041532f, 0.082335f, 0.878868f
     };
     
-
-    INLINE Math::Vector3f CSArriLogCToCSXYZ(Math::Vector3f color)
+    INLINE Math::Matrix3f ToXYZ() 
     {
-        return CSArriLogCToCSXYZMat * color;
+        return CSArriLogCToCSXYZMat;
+        return CalculateRGBtoXYZMatrix( Red(), Green(), Blue(), WhitePoint());
     }
 
-    INLINE Math::Vector3f CSXYZToCSArriLogC(Math::Vector3f color)
+    INLINE Math::Matrix3f FromXYZ()
     {
-        return CSXYZToCSArriLogCMat * color;
+        return CSXYZToCSArriLogCMat;
+        return Inverse(ToXYZ());
     }
+
+    // http://strattoncamera.com/pdf/11-06-30_Alexa_LogC_Curve.pdf
+    struct EI160
+    {
+        static constexpr double cut = 0.005561;
+        static constexpr double a = 5.555556;
+        static constexpr double b = 0.080216;
+        static constexpr double c = 0.269036;
+        static constexpr double d = 0.381991;
+        static constexpr double e = 5.842037;
+        static constexpr double f = 0.092778;
+    };
+    struct EI200
+    {
+        static constexpr double cut = 0.006208;
+        static constexpr double a = 5.555556;
+        static constexpr double b = 0.076621;
+        static constexpr double c = 0.266007;
+        static constexpr double d = 0.382478;
+        static constexpr double e = 5.776265;
+        static constexpr double f = 0.092782;
+    };
+    struct EI250
+    {
+        static constexpr double cut = 0.006871;
+        static constexpr double a = 5.555556;
+        static constexpr double b = 0.072941;
+        static constexpr double c = 0.262978;
+        static constexpr double d = 0.382966;
+        static constexpr double e = 5.710494;
+        static constexpr double f = 0.092786;
+    };
+    struct EI320
+    {
+        static constexpr double cut = 0.007622;
+        static constexpr double a = 5.555556;
+        static constexpr double b = 0.068768;
+        static constexpr double c = 0.259627;
+        static constexpr double d = 0.383508;
+        static constexpr double e = 5.637732;
+        static constexpr double f = 0.092791;
+    };
+    struct EI400
+    {
+        static constexpr double cut = 0.008318;
+        static constexpr double a = 5.555556;
+        static constexpr double b = 0.064901;
+        static constexpr double c = 0.256598;
+        static constexpr double d = 0.383999;
+        static constexpr double e = 5.571960;
+        static constexpr double f = 0.092795;
+    };
+    struct EI500
+    {
+        static constexpr double cut = 0.009031;
+        static constexpr double a = 5.555556;
+        static constexpr double b = 0.060939;
+        static constexpr double c = 0.253569;
+        static constexpr double d = 0.384493;
+        static constexpr double e = 5.506188;
+        static constexpr double f = 0.092800;
+    };
+    struct EI640
+    {
+        static constexpr double cut = 0.009840;
+        static constexpr double a = 5.555556;
+        static constexpr double b = 0.056443;
+        static constexpr double c = 0.250219;
+        static constexpr double d = 0.385040;
+        static constexpr double e = 5.433426;
+        static constexpr double f = 0.092805;
+    };
+    struct EI800
+    {
+        static constexpr double cut = 0.010591;
+        static constexpr double a = 5.555556;
+        static constexpr double b = 0.052272;
+        static constexpr double c = 0.247190;
+        static constexpr double d = 0.385537;
+        static constexpr double e = 5.367655;
+        static constexpr double f = 0.092809;
+    };
+    struct EI1000
+    {
+        static constexpr double cut = 0.011361;
+        static constexpr double a = 5.555556;
+        static constexpr double b = 0.047996;
+        static constexpr double c = 0.244161;
+        static constexpr double d = 0.386036;
+        static constexpr double e = 5.301883;
+        static constexpr double f = 0.092814;
+    };
+    struct EI1280
+    {
+        static constexpr double cut = 0.012235;
+        static constexpr double a = 5.555556;
+        static constexpr double b = 0.043137;
+        static constexpr double c = 0.240810;
+        static constexpr double d = 0.386590;
+        static constexpr double e = 5.229121;
+        static constexpr double f = 0.092819;
+    };
+    struct EI1600
+    {
+        static constexpr double cut = 0.013047;
+        static constexpr double a = 5.555556;
+        static constexpr double b = 0.038625;
+        static constexpr double c = 0.237781;
+        static constexpr double d = 0.387093;
+        static constexpr double e = 5.163350;
+        static constexpr double f = 0.092824;
+    };
 
     template <typename EI = EI800>
-    INLINE float GLinearToGArriLogC(float linear)
+    INLINE float OETF(float linear)
     {
         return (linear > EI::cut) ? EI::c * log10(EI::a * linear + EI::b) + EI::d : EI::e * linear + EI::f;
     }
 
     template <typename EI = EI800>
-    INLINE float GArriLogCToGLinear(float logC)
+    INLINE float EOTF(float logC)
     {
         return (logC > (EI::e * EI::cut + EI::f)) ? (pow(10, (logC - EI::d) / EI::c) - 2) / EI::a : (logC - EI::f) / EI::e;
     }
     
     template <typename EI = EI800>
-    INLINE double GLinearToGArriLogC(double linear)
+    INLINE double OETF(double linear)
     {
         return (linear > EI::cut) ? EI::c * log10(EI::a * linear + EI::b) + EI::d : EI::e * linear + EI::f;
     }
 
     template <typename EI = EI800>
-    INLINE double GArriLogCToGLinear(double logC)
+    INLINE double EOTF(double logC)
     {
         return (logC > (EI::e * EI::cut + EI::f)) ? (pow(10, (logC - EI::d) / EI::c) - 2) / EI::a : (logC - EI::f) / EI::e;
     }

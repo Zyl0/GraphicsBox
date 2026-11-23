@@ -549,11 +549,14 @@ namespace _Image
             break;
 
         case Image::LogC:
-            Encoded = ArriLogC::GArriLogCToGLinear(Encoded);
+            Encoded = ArriLogC::EOTF(Encoded);
             break;
 
         case Image::PQ:
-            SWITCH_ENUM_DEFAULT_AS_OUT_OF_RANGE("Unsupported encoding")
+            Encoded = PQ::EOTF(Encoded);
+            break;
+            
+        SWITCH_ENUM_DEFAULT_AS_OUT_OF_RANGE("Unsupported encoding")
         }
         return Encoded;
     }
@@ -572,12 +575,16 @@ namespace _Image
             break;
 
         case Image::LogC:
-            Encoded.x = ArriLogC::GArriLogCToGLinear(Encoded.x);
-            Encoded.y = ArriLogC::GArriLogCToGLinear(Encoded.y);
+            Encoded.x = ArriLogC::EOTF(Encoded.x);
+            Encoded.y = ArriLogC::EOTF(Encoded.y);
             break;
 
         case Image::PQ:
-            SWITCH_ENUM_DEFAULT_AS_OUT_OF_RANGE("Unsupported encoding")
+            Encoded.x = PQ::EOTF(Encoded.x);
+            Encoded.y = PQ::EOTF(Encoded.y);
+            break;
+            
+        SWITCH_ENUM_DEFAULT_AS_OUT_OF_RANGE("Unsupported encoding")
         }
         return Encoded;
     }
@@ -597,12 +604,17 @@ namespace _Image
             break;
 
         case Image::LogC:
-            Encoded.x = ArriLogC::GArriLogCToGLinear(Encoded.x);
-            Encoded.y = ArriLogC::GArriLogCToGLinear(Encoded.y);
-            Encoded.z = ArriLogC::GArriLogCToGLinear(Encoded.z);
+            Encoded.x = ArriLogC::EOTF(Encoded.x);
+            Encoded.y = ArriLogC::EOTF(Encoded.y);
+            Encoded.z = ArriLogC::EOTF(Encoded.z);
             break;
 
         case Image::PQ:
+            Encoded.x = PQ::EOTF(Encoded.x);
+            Encoded.y = PQ::EOTF(Encoded.y);
+            Encoded.z = PQ::EOTF(Encoded.z);
+            break;
+            
         SWITCH_ENUM_DEFAULT_AS_OUT_OF_RANGE("Unsupported encoding")
         }
         return Encoded;
@@ -623,12 +635,17 @@ namespace _Image
             break;
 
         case Image::LogC:
-            Encoded.x = ArriLogC::GArriLogCToGLinear(Encoded.x);
-            Encoded.y = ArriLogC::GArriLogCToGLinear(Encoded.y);
-            Encoded.z = ArriLogC::GArriLogCToGLinear(Encoded.z);
+            Encoded.x = ArriLogC::EOTF(Encoded.x);
+            Encoded.y = ArriLogC::EOTF(Encoded.y);
+            Encoded.z = ArriLogC::EOTF(Encoded.z);
             break;
 
         case Image::PQ:
+            Encoded.x = PQ::EOTF(Encoded.x);
+            Encoded.y = PQ::EOTF(Encoded.y);
+            Encoded.z = PQ::EOTF(Encoded.z);
+            break;
+            
         SWITCH_ENUM_DEFAULT_AS_OUT_OF_RANGE("Unsupported encoding")
         }
         return Encoded;
@@ -647,12 +664,15 @@ namespace _Image
             break;
 
         case Image::LogC:
-            Linear = ArriLogC::GLinearToGArriLogC(Linear);
+            Linear = ArriLogC::EOTF(Linear);
             break;
 
         case Image::PQ:
-            SWITCH_ENUM_DEFAULT_AS_OUT_OF_RANGE("Unsupported encoding")
-            }
+            Linear = PQ::OETF(Linear);
+            break;
+            
+        SWITCH_ENUM_DEFAULT_AS_OUT_OF_RANGE("Unsupported encoding")
+        }
         return Linear;
     }
     
@@ -670,11 +690,15 @@ namespace _Image
             break;
 
         case Image::LogC:
-            Linear.x = ArriLogC::GLinearToGArriLogC(Linear.x);
-            Linear.y = ArriLogC::GLinearToGArriLogC(Linear.y);
+            Linear.x = ArriLogC::EOTF(Linear.x);
+            Linear.y = ArriLogC::EOTF(Linear.y);
             break;
 
         case Image::PQ:
+            Linear.x = PQ::OETF(Linear.x);
+            Linear.y = PQ::OETF(Linear.y);
+            break;
+            
         SWITCH_ENUM_DEFAULT_AS_OUT_OF_RANGE("Unsupported encoding")
         }
         return Linear;
@@ -695,12 +719,17 @@ namespace _Image
             break;
 
         case Image::LogC:
-            Linear.x = ArriLogC::GLinearToGArriLogC(Linear.x);
-            Linear.y = ArriLogC::GLinearToGArriLogC(Linear.y);
-            Linear.z = ArriLogC::GLinearToGArriLogC(Linear.z);
+            Linear.x = ArriLogC::EOTF(Linear.x);
+            Linear.y = ArriLogC::EOTF(Linear.y);
+            Linear.z = ArriLogC::EOTF(Linear.z);
             break;
 
         case Image::PQ:
+            Linear.x = PQ::OETF(Linear.x);
+            Linear.y = PQ::OETF(Linear.y);
+            Linear.z = PQ::OETF(Linear.z);
+            break;
+            
         SWITCH_ENUM_DEFAULT_AS_OUT_OF_RANGE("Unsupported encoding")
         }
         return Linear;
@@ -721,12 +750,17 @@ namespace _Image
             break;
 
         case Image::LogC:
-            Linear.x = ArriLogC::GLinearToGArriLogC(Linear.x);
-            Linear.y = ArriLogC::GLinearToGArriLogC(Linear.y);
-            Linear.z = ArriLogC::GLinearToGArriLogC(Linear.z);
+            Linear.x = ArriLogC::EOTF(Linear.x);
+            Linear.y = ArriLogC::EOTF(Linear.y);
+            Linear.z = ArriLogC::EOTF(Linear.z);
             break;
 
         case Image::PQ:
+            Linear.x = PQ::OETF(Linear.x);
+            Linear.y = PQ::OETF(Linear.y);
+            Linear.z = PQ::OETF(Linear.z);
+            break;
+            
         SWITCH_ENUM_DEFAULT_AS_OUT_OF_RANGE("Unsupported encoding")
         }
         return Linear;
@@ -746,11 +780,14 @@ namespace _Image
             break;
 
         case Image::LogC:
-            Encoded = ArriLogC::GArriLogCToGLinear(Encoded);
+            Encoded = ArriLogC::EOTF(Encoded);
             break;
 
         case Image::PQ:
-            SWITCH_ENUM_DEFAULT_AS_OUT_OF_RANGE("Unsupported encoding")
+            Encoded = PQ::EOTF(Encoded);
+            break;
+            
+        SWITCH_ENUM_DEFAULT_AS_OUT_OF_RANGE("Unsupported encoding")
         }
         return Encoded;
     }
@@ -769,12 +806,16 @@ namespace _Image
             break;
 
         case Image::LogC:
-            Encoded.x = ArriLogC::GArriLogCToGLinear(Encoded.x);
-            Encoded.y = ArriLogC::GArriLogCToGLinear(Encoded.y);
+            Encoded.x = ArriLogC::EOTF(Encoded.x);
+            Encoded.y = ArriLogC::EOTF(Encoded.y);
             break;
 
         case Image::PQ:
-            SWITCH_ENUM_DEFAULT_AS_OUT_OF_RANGE("Unsupported encoding")
+            Encoded.x = PQ::EOTF(Encoded.x);
+            Encoded.y = PQ::EOTF(Encoded.y);
+            break;
+            
+        SWITCH_ENUM_DEFAULT_AS_OUT_OF_RANGE("Unsupported encoding")
         }
         return Encoded;
     }
@@ -794,12 +835,17 @@ namespace _Image
             break;
 
         case Image::LogC:
-            Encoded.x = ArriLogC::GArriLogCToGLinear(Encoded.x);
-            Encoded.y = ArriLogC::GArriLogCToGLinear(Encoded.y);
-            Encoded.z = ArriLogC::GArriLogCToGLinear(Encoded.z);
+            Encoded.x = ArriLogC::EOTF(Encoded.x);
+            Encoded.y = ArriLogC::EOTF(Encoded.y);
+            Encoded.z = ArriLogC::EOTF(Encoded.z);
             break;
 
         case Image::PQ:
+            Encoded.x = PQ::EOTF(Encoded.x);
+            Encoded.y = PQ::EOTF(Encoded.y);
+            Encoded.z = PQ::EOTF(Encoded.z);
+            break;
+
         SWITCH_ENUM_DEFAULT_AS_OUT_OF_RANGE("Unsupported encoding")
         }
         return Encoded;
@@ -820,12 +866,17 @@ namespace _Image
             break;
 
         case Image::LogC:
-            Encoded.x = ArriLogC::GArriLogCToGLinear(Encoded.x);
-            Encoded.y = ArriLogC::GArriLogCToGLinear(Encoded.y);
-            Encoded.z = ArriLogC::GArriLogCToGLinear(Encoded.z);
+            Encoded.x = ArriLogC::EOTF(Encoded.x);
+            Encoded.y = ArriLogC::EOTF(Encoded.y);
+            Encoded.z = ArriLogC::EOTF(Encoded.z);
             break;
 
         case Image::PQ:
+            Encoded.x = PQ::EOTF(Encoded.x);
+            Encoded.y = PQ::EOTF(Encoded.y);
+            Encoded.z = PQ::EOTF(Encoded.z);
+            break;
+            
         SWITCH_ENUM_DEFAULT_AS_OUT_OF_RANGE("Unsupported encoding")
         }
         return Encoded;
@@ -844,12 +895,15 @@ namespace _Image
             break;
 
         case Image::LogC:
-            Linear = ArriLogC::GLinearToGArriLogC(Linear);
+            Linear = ArriLogC::EOTF(Linear);
             break;
 
         case Image::PQ:
-            SWITCH_ENUM_DEFAULT_AS_OUT_OF_RANGE("Unsupported encoding")
-            }
+            Linear = PQ::OETF(Linear);
+            break;
+            
+        SWITCH_ENUM_DEFAULT_AS_OUT_OF_RANGE("Unsupported encoding")
+        }
         return Linear;
     }
     
@@ -867,11 +921,15 @@ namespace _Image
             break;
 
         case Image::LogC:
-            Linear.x = ArriLogC::GLinearToGArriLogC(Linear.x);
-            Linear.y = ArriLogC::GLinearToGArriLogC(Linear.y);
+            Linear.x = ArriLogC::EOTF(Linear.x);
+            Linear.y = ArriLogC::EOTF(Linear.y);
             break;
 
         case Image::PQ:
+            Linear.x = PQ::OETF(Linear.x);
+            Linear.y = PQ::OETF(Linear.y);
+            break;
+            
         SWITCH_ENUM_DEFAULT_AS_OUT_OF_RANGE("Unsupported encoding")
         }
         return Linear;
@@ -892,12 +950,17 @@ namespace _Image
             break;
 
         case Image::LogC:
-            Linear.x = ArriLogC::GLinearToGArriLogC(Linear.x);
-            Linear.y = ArriLogC::GLinearToGArriLogC(Linear.y);
-            Linear.z = ArriLogC::GLinearToGArriLogC(Linear.z);
+            Linear.x = ArriLogC::EOTF(Linear.x);
+            Linear.y = ArriLogC::EOTF(Linear.y);
+            Linear.z = ArriLogC::EOTF(Linear.z);
             break;
 
         case Image::PQ:
+            Linear.x = PQ::OETF(Linear.x);
+            Linear.y = PQ::OETF(Linear.y);
+            Linear.z = PQ::OETF(Linear.z);
+            break;
+            
         SWITCH_ENUM_DEFAULT_AS_OUT_OF_RANGE("Unsupported encoding")
         }
         return Linear;
@@ -918,12 +981,17 @@ namespace _Image
             break;
 
         case Image::LogC:
-            Linear.x = ArriLogC::GLinearToGArriLogC(Linear.x);
-            Linear.y = ArriLogC::GLinearToGArriLogC(Linear.y);
-            Linear.z = ArriLogC::GLinearToGArriLogC(Linear.z);
+            Linear.x = ArriLogC::EOTF(Linear.x);
+            Linear.y = ArriLogC::EOTF(Linear.y);
+            Linear.z = ArriLogC::EOTF(Linear.z);
             break;
 
         case Image::PQ:
+            Linear.x = PQ::OETF(Linear.x);
+            Linear.y = PQ::OETF(Linear.y);
+            Linear.z = PQ::OETF(Linear.z);
+            break;
+            
         SWITCH_ENUM_DEFAULT_AS_OUT_OF_RANGE("Unsupported encoding")
         }
         return Linear;

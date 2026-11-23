@@ -18,8 +18,8 @@
 
 using namespace Math;
 
-constexpr uint32_t kLuminanceGraphSizeX = 512;
-constexpr uint32_t kLuminanceGraphSizeY = 256;
+constexpr uint32_t kLuminanceGraphSizeX = 1024;
+constexpr uint32_t kLuminanceGraphSizeY = 512;
 constexpr uint32_t kGamutInputDownscaleScale = 16u;
 constexpr float kMinLuminance = 0.0001f;
 constexpr float kMaxLuminance = 10000.0f;
@@ -118,7 +118,7 @@ public:
             
             case Image::PQ:
                 DecodeLuminance = 100000.f;
-                DecodedPaperwhiteLuminance = 300.f;
+                DecodedPaperwhiteLuminance = 100.f;
                 for (uint32_t y = 0; y < height; y++)
                 for (uint32_t x = 0; x < width; x++)
                 {
@@ -137,9 +137,9 @@ public:
                 for (uint32_t x = 0; x < width; x++)
                 {
                     Vector4f sample = WorkingBuffer.Read(x, y);
-                    sample.x = ArriLogC::GArriLogCToGLinear(sample.x) * DecodeLuminance;
-                    sample.y = ArriLogC::GArriLogCToGLinear(sample.y) * DecodeLuminance;
-                    sample.z = ArriLogC::GArriLogCToGLinear(sample.z) * DecodeLuminance;
+                    sample.x = ArriLogC::EOTF(sample.x) * DecodeLuminance;
+                    sample.y = ArriLogC::EOTF(sample.y) * DecodeLuminance;
+                    sample.z = ArriLogC::EOTF(sample.z) * DecodeLuminance;
                     WorkingBuffer.Write(x, y, sample);
                 }
                 break;
@@ -412,8 +412,8 @@ public:
         if (ImPlot::BeginPlot("Luminance (nits)", ImVec2(size.x, size.x)))
         {
 #ifdef LUMINANCE_LOGARITHMIC_HDR
-            const double minLog = std::log10(0.01);   // -2
-            const double maxLog = std::log10(10000.0); // +4
+            const double minLog = std::log10(kMinLuminance);
+            const double maxLog = std::log10(kMaxLuminance);
             
             ImPlot::SetupAxesLimits(0, m_WorkingImage->Width(), minLog, maxLog, ImGuiCond_Always);
             
