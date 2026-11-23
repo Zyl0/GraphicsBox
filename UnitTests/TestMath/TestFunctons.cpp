@@ -1,5 +1,5 @@
 #include <catch2/catch_all.hpp>
-#include "Math/Functons.h"
+#include "Math/Functions.h"
 
 using namespace Math;
 
