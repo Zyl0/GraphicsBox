@@ -27,13 +27,15 @@ out vec4 OutColor;
 
 void main()
 {
-    vec4 ViewportDirection = vec4(UVProj, 1.0, 0.0);
-    ViewportDirection.x *= -1;
-    ViewportDirection.z *= -1;
-    vec4 Direction = ProjToWorld(cameras[0], ViewportToProj(cameras[0], ViewportDirection));
-
-    OutColor.xyz = SampleSkylightColor(normalize(Direction.xyz));
-    OutColor.w = 1.0;
+    vec2 screenspacePos = UVProj;
+    screenspacePos.y *= -1;
+    
+    vec4 worldPointH = ProjToWorld(cameras[0], vec4(screenspacePos, 1.0, 1.0));
+    vec3 worldPoint  = worldPointH.xyz / worldPointH.w;
+    
+    vec3 Direction = normalize(worldPoint - CameraWorldPosition(cameras[0]));
+    OutColor.xyz = SampleSkylightColor(Direction);
+    OutColor.w = 1.0f;
 }
 
 #endif // FRAGMENT_SHADER
