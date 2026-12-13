@@ -181,7 +181,7 @@ void Mesh::AddVertexGroup(unsigned first, unsigned count)
 {
     AssertOrError(bIsInEditMode, "Attempted to edit a mesh that is not in edit mode.")
 
-    m_vertex_group.push_back({first, count});
+    m_vertex_group.push_back({{}, first, {}, count});
 }
 
 void Mesh::AddVertexPolygonIndex(unsigned index)
@@ -960,7 +960,7 @@ void Mesh::CommitMesh()
     bIsInEditMode = false;
     
     if(m_vertex_group.empty())
-        m_vertex_group.push_back({0,  IsIndexedMesh() ? static_cast<unsigned int>(m_indexes.size()) : static_cast<unsigned int>(m_positions.size())});
+        m_vertex_group.push_back({{}, 0, {},  IsIndexedMesh() ? static_cast<unsigned int>(m_indexes.size()) : static_cast<unsigned int>(m_positions.size())});
 
     GenerateBounds();    
 }

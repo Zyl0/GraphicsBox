@@ -1399,7 +1399,7 @@ namespace GLTF
                     }
                     
                     // todo vertex color
-                    MeshObject.AddVertexGroup({(unsigned int)PreviousVertexCount, (unsigned int)CurrentVertexCount, Min, Max});
+                    MeshObject.AddVertexGroup({Min, (unsigned int)PreviousVertexCount, Max, (unsigned int)CurrentVertexCount });
                     PreviousVertexCount += CurrentVertexCount;
                 }
                 

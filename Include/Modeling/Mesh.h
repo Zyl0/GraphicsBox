@@ -37,17 +37,18 @@ public:
      */
     struct VertexGroup
     {
+        Math::Point3f BoundsMin;
         /**
          * @brief The index of the first vertex to draw.
          */
         unsigned int FirstVertex;
+        
+        Math::Point3f BoundsMax;
         /**
          * @brief The count of vertices to draw
          */
         unsigned int VertexCount;
         
-        Math::Point3f BoundsMin;
-        Math::Point3f BoundsMax;
     };
     
     Mesh() = default;
