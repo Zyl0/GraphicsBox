@@ -24,6 +24,17 @@
 
 namespace FrameGraph
 {
+    struct IContextData
+    {
+    public:
+        friend class CommandContext;
+        
+        virtual ~IContextData() = default;
+        
+    protected:
+        virtual void EditorUI() {}
+    };
+    
     namespace _Graph
     {
         template<typename T>
@@ -270,6 +281,105 @@ namespace FrameGraph
             FrameGraph::Name HashedName;
         };
 
+        class ContextDataList
+        {
+        public:
+            ContextDataList() = default;
+            
+            FrameGraph::Location GetLocation(FrameGraph::Name Name) const
+            {
+                return m_NamesToObject.at(Name);
+            }
+
+            FrameGraph::Location GetLocation(std::string_view Name) const
+            {
+                return m_NamesToObject.at(FrameGraph::ToName(Name));
+            }
+            
+            bool Has(FrameGraph::Name Name) const
+            {
+                return m_NamesToObject.contains(Name);
+            }
+
+            bool Has(std::string_view Name) const
+            {
+                return m_NamesToObject.contains(FrameGraph::ToName(Name));
+            }
+            
+            template <class T> requires std::is_base_of_v<IContextData, T>
+            FrameGraph::Location Add(std::string_view Name)
+            {                
+                FrameGraph::Name ID = FrameGraph::ToName(Name);
+                if (m_NamesToObject.contains(ID)) return m_NamesToObject[ID];
+                
+                FrameGraph::Location Index;
+                if (m_FreeCount > 0)
+                {
+                    for (Index = 0; Index < m_Resources.size(); ++Index)
+                    {
+                        if (m_Resources[Index].has_value() == false) break;
+                    }
+                    
+                    m_Resources[Index].emplace(ID, std::move(std::unique_ptr<IContextData>(std::make_unique<T>())));
+                    m_FreeCount--;
+                }
+                else
+                {
+                    Index = m_Resources.size();
+                    m_Resources.emplace_back();
+                    m_Resources.back().emplace(ID, std::move(std::unique_ptr<IContextData>(std::make_unique<T>())));
+                }
+                
+                m_NamesToObject[ID] = Index;
+                
+                return Index;
+            }
+            
+            IContextData* operator[](FrameGraph::Location Index) { return m_Resources[Index]->Object.get(); }
+            const IContextData* operator[](FrameGraph::Location Index) const { return m_Resources[Index]->Object.get(); }
+            
+            IContextData* Get(FrameGraph::Name Name) { return m_Resources[m_NamesToObject[Name]]->Object.get(); }
+            const IContextData* Get(FrameGraph::Name Name) const { return m_Resources[m_NamesToObject.at(Name)]->Object.get(); }
+            
+            void RemoveAt(FrameGraph::Location Index)
+            {
+                m_NamesToObject.erase(m_Resources[Index]->Name);
+                m_Resources[Index].reset();
+                m_FreeCount++;
+            }
+            void Remove(FrameGraph::Name Name) 
+            { 
+                FrameGraph::Location Index = m_NamesToObject.at(Name);
+                RemoveAt(Index);
+            }
+            
+        private:
+            struct Element
+            {
+                std::unique_ptr<IContextData> Object;
+                FrameGraph::Name Name;
+
+                Element(FrameGraph::Name name, std::unique_ptr<IContextData>&& object): Object(std::move(object)), Name(name) {}
+                Element(Element&& Other) noexcept: Object(std::move(Other.Object)), Name(Other.Name) {}
+                ~Element() = default;
+                
+                Element& operator=(Element&& Other) noexcept
+                {
+                    if (this == &Other)
+                        return *this;
+                    
+                    Object = std::move(Other.Object);
+                    Name = Other.Name;
+                    
+                    return *this;
+                }
+            };
+            
+            std::map<FrameGraph::Name, FrameGraph::Location> m_NamesToObject;
+            std::vector<std::optional<Element>> m_Resources;
+            uint64_t m_FreeCount = 0;
+        };
+        
         template <typename T>
         struct ReflectedObject : ReflectedField
         {
@@ -419,6 +529,22 @@ namespace FrameGraph
         
         template<typename T> FrameGraph::Location GetLocation(FrameGraph::Name Name) const {static_assert(sizeof(T) == 0, "Unsupported object type");}
         template<typename T> INLINE FrameGraph::Location GetLocation(std::string_view Name) const {return GetLocation<T>(FrameGraph::ToName(Name));}
+        
+        template<class T> requires std::is_base_of_v<IContextData, T>
+        INLINE Location AddContextData(std::string_view Name)                                       {return m_DataObjects.Add<T>(Name);}
+        INLINE IContextData* GetContextData(std::string_view Name)                                  {return m_DataObjects.Get(FrameGraph::ToName(Name));}
+        INLINE IContextData* GetContextData(FrameGraph::Location Index)                             {return m_DataObjects[Index];}
+        template<class T> requires std::is_base_of_v<IContextData, T>
+        INLINE T* GetContextData(std::string_view Name)                                             {return dynamic_cast<T*>(m_DataObjects.Get(FrameGraph::ToName(Name)));}
+        template<class T> requires std::is_base_of_v<IContextData, T>
+        INLINE T* GetContextData(FrameGraph::Location Index)                                        {return dynamic_cast<T*>(m_DataObjects[Index]);}
+        INLINE const IContextData* GetContextData(std::string_view Name) const                      {return m_DataObjects.Get(FrameGraph::ToName(Name));}
+        INLINE const IContextData* GetContextData(FrameGraph::Location Index) const                 {return m_DataObjects[Index];}
+        template<class T> requires std::is_base_of_v<IContextData, T>
+        INLINE const T* GetContextDataAs(std::string_view Name) const                               {return dynamic_cast<const T*>(m_DataObjects.Get(FrameGraph::ToName(Name)));}
+        template<class T> requires std::is_base_of_v<IContextData, T>
+        INLINE const T* GetContextDataAs(FrameGraph::Location Index) const                          {return dynamic_cast<const T*>(m_DataObjects[Index]);}
+        INLINE Location GetContextDataLocation(std::string_view Name) const                         {return m_DataObjects.GetLocation(Name);}
 
         INLINE Location AddCamera()                                                                 {return m_CameraArray.AddCamera();}
         INLINE Location AddCamera(const Camera& camera)                                             {return m_CameraArray.AddCamera(camera);}
@@ -482,6 +608,8 @@ namespace FrameGraph
         _Graph::VariablePool<FrameGraph::Size2D>    m_Size2DVariables;
         _Graph::VariablePool<FrameGraph::Rect>      m_RectVariables;
         _Graph::VariablePool<Math::Vector3f>        m_Vec3Variables;
+        
+        _Graph::ContextDataList                     m_DataObjects;
 
         std::optional<_Graph::ReflectionData>       m_ReflectionData;
 
@@ -577,28 +705,28 @@ namespace FrameGraph
     template<> FrameGraph::Location CommandContext::AddVariable<Math::Vector3f>(std::string_view Name, const Math::Vector3f& BaseValue);
     template<> FrameGraph::Location CommandContext::AddVariable<Math::Vector3f>(std::string_view Name, const Math::Vector3f& BaseValue, std::string_view Description);
 
-    template<> INLINE _Graph::ObjectPool<VertexBuffer>&            CommandContext::ObjectList<VertexBuffer>()      {return m_VertexBuffers;}
-    template<> INLINE _Graph::ObjectPool<IndexBuffer>&             CommandContext::ObjectList<IndexBuffer>()       {return m_IndexBuffers;}
-    template<> INLINE _Graph::ObjectPool<VertexArrayObject>&       CommandContext::ObjectList<VertexArrayObject>() {return m_VAOs;}
-    template<> INLINE _Graph::ObjectPool<UniformBuffer>&           CommandContext::ObjectList<UniformBuffer>()     {return m_UniformBuffers;}
-    template<> INLINE _Graph::ObjectPool<StorageBuffer>&           CommandContext::ObjectList<StorageBuffer>()     {return m_StorageBuffers;}
+    template<> INLINE _Graph::ObjectPool<VertexBuffer>&            CommandContext::ObjectList<VertexBuffer>()               {return m_VertexBuffers;}
+    template<> INLINE _Graph::ObjectPool<IndexBuffer>&             CommandContext::ObjectList<IndexBuffer>()                {return m_IndexBuffers;}
+    template<> INLINE _Graph::ObjectPool<VertexArrayObject>&       CommandContext::ObjectList<VertexArrayObject>()          {return m_VAOs;}
+    template<> INLINE _Graph::ObjectPool<UniformBuffer>&           CommandContext::ObjectList<UniformBuffer>()              {return m_UniformBuffers;}
+    template<> INLINE _Graph::ObjectPool<StorageBuffer>&           CommandContext::ObjectList<StorageBuffer>()              {return m_StorageBuffers;}
     // template<> INLINE _Graph::ObjectPool<MeshObject>&              CommandContext::ObjectList<MeshObject>()        {return m_MeshObjects;}
-    template<> INLINE _Graph::ObjectPool<Texture2D>&               CommandContext::ObjectList<Texture2D>()         {return m_Textures2D;}
-    template<> INLINE _Graph::ObjectPool<Texture2DArray>&          CommandContext::ObjectList<Texture2DArray>()    {return m_Textures2DArray;}
-    template<> INLINE _Graph::ObjectPool<Texture3D>&               CommandContext::ObjectList<Texture3D>()         {return m_Textures3D;}
+    template<> INLINE _Graph::ObjectPool<Texture2D>&               CommandContext::ObjectList<Texture2D>()                  {return m_Textures2D;}
+    template<> INLINE _Graph::ObjectPool<Texture2DArray>&          CommandContext::ObjectList<Texture2DArray>()             {return m_Textures2DArray;}
+    template<> INLINE _Graph::ObjectPool<Texture3D>&               CommandContext::ObjectList<Texture3D>()                  {return m_Textures3D;}
     template<> INLINE _Graph::ObjectPool<TextureCube>&             CommandContext::ObjectList<TextureCube>()       {return m_TexturesCube;}
     // template<> INLINE _Graph::ObjectPool<TextureCubeView>&         CommandContext::ObjectList<TextureCubeView>()   {return m_TexturesCubeViews;}
 
-    template<> INLINE const _Graph::ObjectPool<VertexBuffer>&      CommandContext::ObjectList<VertexBuffer>()      const {return m_VertexBuffers;}
-    template<> INLINE const _Graph::ObjectPool<IndexBuffer>&       CommandContext::ObjectList<IndexBuffer>()       const {return m_IndexBuffers;}
-    template<> INLINE const _Graph::ObjectPool<VertexArrayObject>& CommandContext::ObjectList<VertexArrayObject>() const {return m_VAOs;}
-    template<> INLINE const _Graph::ObjectPool<UniformBuffer>&     CommandContext::ObjectList<UniformBuffer>()     const {return m_UniformBuffers;}
-    template<> INLINE const _Graph::ObjectPool<StorageBuffer>&     CommandContext::ObjectList<StorageBuffer>()     const {return m_StorageBuffers;}
+    template<> INLINE const _Graph::ObjectPool<VertexBuffer>&      CommandContext::ObjectList<VertexBuffer>() const         {return m_VertexBuffers;}
+    template<> INLINE const _Graph::ObjectPool<IndexBuffer>&       CommandContext::ObjectList<IndexBuffer>() const          {return m_IndexBuffers;}
+    template<> INLINE const _Graph::ObjectPool<VertexArrayObject>& CommandContext::ObjectList<VertexArrayObject>() const    {return m_VAOs;}
+    template<> INLINE const _Graph::ObjectPool<UniformBuffer>&     CommandContext::ObjectList<UniformBuffer>() const        {return m_UniformBuffers;}
+    template<> INLINE const _Graph::ObjectPool<StorageBuffer>&     CommandContext::ObjectList<StorageBuffer>() const        {return m_StorageBuffers;}
     // template<> INLINE const _Graph::ObjectPool<MeshObject>&        CommandContext::ObjectList<MeshObject>()        const {return m_MeshObjects;}
-    template<> INLINE const _Graph::ObjectPool<Texture2D>&         CommandContext::ObjectList<Texture2D>()         const {return m_Textures2D;}
-    template<> INLINE const _Graph::ObjectPool<Texture2DArray>&    CommandContext::ObjectList<Texture2DArray>()    const {return m_Textures2DArray;}
-    template<> INLINE const _Graph::ObjectPool<Texture3D>&         CommandContext::ObjectList<Texture3D>()         const {return m_Textures3D;}
-    template<> INLINE const _Graph::ObjectPool<TextureCube>&       CommandContext::ObjectList<TextureCube>()       const {return m_TexturesCube;}
+    template<> INLINE const _Graph::ObjectPool<Texture2D>&         CommandContext::ObjectList<Texture2D>() const            {return m_Textures2D;}
+    template<> INLINE const _Graph::ObjectPool<Texture2DArray>&    CommandContext::ObjectList<Texture2DArray>() const       {return m_Textures2DArray;}
+    template<> INLINE const _Graph::ObjectPool<Texture3D>&         CommandContext::ObjectList<Texture3D>() const            {return m_Textures3D;}
+    template<> INLINE const _Graph::ObjectPool<TextureCube>&       CommandContext::ObjectList<TextureCube>() const          {return m_TexturesCube;}
     // template<> INLINE const _Graph::ObjectPool<TextureCubeView>&   CommandContext::ObjectList<TextureCubeView>()   const {return m_TexturesCubeViews;}
 
     template<> INLINE _Graph::VariablePool<FrameGraph::Bool>&               CommandContext::VariableList<FrameGraph::Bool>()            {return m_BoolVariables;}
@@ -607,34 +735,34 @@ namespace FrameGraph
     template<> INLINE _Graph::VariablePool<FrameGraph::Float>&              CommandContext::VariableList<FrameGraph::Float>()           {return m_FloatVariables;}
     template<> INLINE _Graph::VariablePool<FrameGraph::Size2D>&             CommandContext::VariableList<FrameGraph::Size2D>()          {return m_Size2DVariables;}
     template<> INLINE _Graph::VariablePool<FrameGraph::Rect>&               CommandContext::VariableList<FrameGraph::Rect>()            {return m_RectVariables;}
-    template<> INLINE _Graph::VariablePool<Math::Vector3f>&                 CommandContext::VariableList<Math::Vector3f>()  {return m_Vec3Variables;}
+    template<> INLINE _Graph::VariablePool<Math::Vector3f>&                 CommandContext::VariableList<Math::Vector3f>()              {return m_Vec3Variables;}
 
-    template<> INLINE const _Graph::VariablePool<FrameGraph::Bool>&         CommandContext::VariableList<FrameGraph::Bool>()            const {return m_BoolVariables;}
-    template<> INLINE const _Graph::VariablePool<FrameGraph::UInt>&         CommandContext::VariableList<FrameGraph::UInt>()            const {return m_UIntVariables;}
-    template<> INLINE const _Graph::VariablePool<FrameGraph::Int>&          CommandContext::VariableList<FrameGraph::Int>()             const {return m_IntVariables;}
-    template<> INLINE const _Graph::VariablePool<FrameGraph::Float>&        CommandContext::VariableList<FrameGraph::Float>()           const {return m_FloatVariables;}
-    template<> INLINE const _Graph::VariablePool<FrameGraph::Size2D>&       CommandContext::VariableList<FrameGraph::Size2D>()          const {return m_Size2DVariables;}
-    template<> INLINE const _Graph::VariablePool<FrameGraph::Rect>&         CommandContext::VariableList<FrameGraph::Rect>()            const {return m_RectVariables;}
-    template<> INLINE const _Graph::VariablePool<Math::Vector3f>&           CommandContext::VariableList<Math::Vector3f>()  const {return m_Vec3Variables;}
+    template<> INLINE const _Graph::VariablePool<FrameGraph::Bool>&         CommandContext::VariableList<FrameGraph::Bool>() const      {return m_BoolVariables;}
+    template<> INLINE const _Graph::VariablePool<FrameGraph::UInt>&         CommandContext::VariableList<FrameGraph::UInt>() const      {return m_UIntVariables;}
+    template<> INLINE const _Graph::VariablePool<FrameGraph::Int>&          CommandContext::VariableList<FrameGraph::Int>() const       {return m_IntVariables;}
+    template<> INLINE const _Graph::VariablePool<FrameGraph::Float>&        CommandContext::VariableList<FrameGraph::Float>() const     {return m_FloatVariables;}
+    template<> INLINE const _Graph::VariablePool<FrameGraph::Size2D>&       CommandContext::VariableList<FrameGraph::Size2D>() const    {return m_Size2DVariables;}
+    template<> INLINE const _Graph::VariablePool<FrameGraph::Rect>&         CommandContext::VariableList<FrameGraph::Rect>() const      {return m_RectVariables;}
+    template<> INLINE const _Graph::VariablePool<Math::Vector3f>&           CommandContext::VariableList<Math::Vector3f>() const        {return m_Vec3Variables;}
 
-    template<> INLINE FrameGraph::Location CommandContext::GetLocation<VertexBuffer>(FrameGraph::Name Name) const      {return ObjectList<VertexBuffer>().GetLocation(Name);}
-    template<> INLINE FrameGraph::Location CommandContext::GetLocation<IndexBuffer>(FrameGraph::Name Name) const       {return ObjectList<IndexBuffer>().GetLocation(Name);}
-    template<> INLINE FrameGraph::Location CommandContext::GetLocation<VertexArrayObject>(FrameGraph::Name Name) const {return ObjectList<VertexArrayObject>().GetLocation(Name);}
-    template<> INLINE FrameGraph::Location CommandContext::GetLocation<UniformBuffer>(FrameGraph::Name Name) const     {return ObjectList<UniformBuffer>().GetLocation(Name);}
-    template<> INLINE FrameGraph::Location CommandContext::GetLocation<StorageBuffer>(FrameGraph::Name Name) const     {return ObjectList<StorageBuffer>().GetLocation(Name);}
-    // template<> INLINE FrameGraph::Location CommandContext::GetLocation<MeshObject>(FrameGraph::Name Name) const        {return ObjectList<MeshObject>().GetLocation(Name);}
-    template<> INLINE FrameGraph::Location CommandContext::GetLocation<Texture2D>(FrameGraph::Name Name) const         {return ObjectList<Texture2D>().GetLocation(Name);}
-    template<> INLINE FrameGraph::Location CommandContext::GetLocation<Texture2DArray>(FrameGraph::Name Name) const    {return ObjectList<Texture2DArray>().GetLocation(Name);}
-    template<> INLINE FrameGraph::Location CommandContext::GetLocation<Texture3D>(FrameGraph::Name Name) const         {return ObjectList<Texture3D>().GetLocation(Name);}
-    template<> INLINE FrameGraph::Location CommandContext::GetLocation<TextureCube>(FrameGraph::Name Name) const       {return ObjectList<TextureCube>().GetLocation(Name);}
-    // template<> INLINE FrameGraph::Location CommandContext::GetLocation<TextureCubeView>(FrameGraph::Name Name) const   {return ObjectList<TextureCubeView>().GetLocation(Name);}
-    template<> INLINE FrameGraph::Location CommandContext::GetLocation<FrameGraph::Bool>(FrameGraph::Name Name) const              {return VariableList<FrameGraph::Bool>().GetLocation(Name);}
-    template<> INLINE FrameGraph::Location CommandContext::GetLocation<FrameGraph::UInt>(FrameGraph::Name Name) const              {return VariableList<FrameGraph::UInt>().GetLocation(Name);}
-    template<> INLINE FrameGraph::Location CommandContext::GetLocation<FrameGraph::Int>(FrameGraph::Name Name) const               {return VariableList<FrameGraph::Int>().GetLocation(Name);}
-    template<> INLINE FrameGraph::Location CommandContext::GetLocation<FrameGraph::Float>(FrameGraph::Name Name) const             {return VariableList<FrameGraph::Float>().GetLocation(Name);}
-    template<> INLINE FrameGraph::Location CommandContext::GetLocation<FrameGraph::Size2D>(FrameGraph::Name Name) const            {return VariableList<FrameGraph::Size2D>().GetLocation(Name);}
-    template<> INLINE FrameGraph::Location CommandContext::GetLocation<FrameGraph::Rect>(FrameGraph::Name Name) const              {return VariableList<FrameGraph::Rect>().GetLocation(Name);}
-    template<> INLINE FrameGraph::Location CommandContext::GetLocation<Math::Vector3f>(FrameGraph::Name Name) const    {return VariableList<Math::Vector3f>().GetLocation(Name);}
+    template<> INLINE FrameGraph::Location CommandContext::GetLocation<VertexBuffer>(FrameGraph::Name Name) const       {return ObjectList<VertexBuffer>().GetLocation(Name);}
+    template<> INLINE FrameGraph::Location CommandContext::GetLocation<IndexBuffer>(FrameGraph::Name Name) const        {return ObjectList<IndexBuffer>().GetLocation(Name);}
+    template<> INLINE FrameGraph::Location CommandContext::GetLocation<VertexArrayObject>(FrameGraph::Name Name) const  {return ObjectList<VertexArrayObject>().GetLocation(Name);}
+    template<> INLINE FrameGraph::Location CommandContext::GetLocation<UniformBuffer>(FrameGraph::Name Name) const      {return ObjectList<UniformBuffer>().GetLocation(Name);}
+    template<> INLINE FrameGraph::Location CommandContext::GetLocation<StorageBuffer>(FrameGraph::Name Name) const      {return ObjectList<StorageBuffer>().GetLocation(Name);}
+    // template<> INLINE FrameGraph::Location CommandContext::GetLocation<MeshObject>(FrameGraph::Name Name) const         {return ObjectList<MeshObject>().GetLocation(Name);}
+    template<> INLINE FrameGraph::Location CommandContext::GetLocation<Texture2D>(FrameGraph::Name Name) const          {return ObjectList<Texture2D>().GetLocation(Name);}
+    template<> INLINE FrameGraph::Location CommandContext::GetLocation<Texture2DArray>(FrameGraph::Name Name) const     {return ObjectList<Texture2DArray>().GetLocation(Name);}
+    template<> INLINE FrameGraph::Location CommandContext::GetLocation<Texture3D>(FrameGraph::Name Name) const          {return ObjectList<Texture3D>().GetLocation(Name);}
+    template<> INLINE FrameGraph::Location CommandContext::GetLocation<TextureCube>(FrameGraph::Name Name) const        {return ObjectList<TextureCube>().GetLocation(Name);}
+    // template<> INLINE FrameGraph::Location CommandContext::GetLocation<TextureCubeView>(FrameGraph::Name Name) const    {return ObjectList<TextureCubeView>().GetLocation(Name);}
+    template<> INLINE FrameGraph::Location CommandContext::GetLocation<FrameGraph::Bool>(FrameGraph::Name Name) const   {return VariableList<FrameGraph::Bool>().GetLocation(Name);}
+    template<> INLINE FrameGraph::Location CommandContext::GetLocation<FrameGraph::UInt>(FrameGraph::Name Name) const   {return VariableList<FrameGraph::UInt>().GetLocation(Name);}
+    template<> INLINE FrameGraph::Location CommandContext::GetLocation<FrameGraph::Int>(FrameGraph::Name Name) const    {return VariableList<FrameGraph::Int>().GetLocation(Name);}
+    template<> INLINE FrameGraph::Location CommandContext::GetLocation<FrameGraph::Float>(FrameGraph::Name Name) const  {return VariableList<FrameGraph::Float>().GetLocation(Name);}
+    template<> INLINE FrameGraph::Location CommandContext::GetLocation<FrameGraph::Size2D>(FrameGraph::Name Name) const {return VariableList<FrameGraph::Size2D>().GetLocation(Name);}
+    template<> INLINE FrameGraph::Location CommandContext::GetLocation<FrameGraph::Rect>(FrameGraph::Name Name) const   {return VariableList<FrameGraph::Rect>().GetLocation(Name);}
+    template<> INLINE FrameGraph::Location CommandContext::GetLocation<Math::Vector3f>(FrameGraph::Name Name) const     {return VariableList<Math::Vector3f>().GetLocation(Name);}
 
     template <> std::span<const _Graph::ReflectedObject<VertexBuffer>>      CommandContext::ReflectedObjects<VertexBuffer>() const;
     template <> std::span<const _Graph::ReflectedObject<IndexBuffer>>       CommandContext::ReflectedObjects<IndexBuffer>() const;
