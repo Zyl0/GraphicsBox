@@ -26,8 +26,11 @@ namespace FrameGraph
             PrevSceneRadiance(Resources.GetLocation<Texture2D>("Previous Scene Radiance")),
             PrevSceneDepth(Resources.GetLocation<Texture2D>("Previous Scene Depth")),
             VUseSSAO(Resources.AddVariable<Bool>("Use Screen Space AO", false)),
+            VUseDrawcallsSorting(Resources.AddVariable<Bool>("Use drawcalls sorting", true)),
+            VUseInstancing(Resources.GetLocation<Bool>("Use Instancing")),
             Cubemap(Resources.GetLocation<TextureCube>("Cubemap Skylight")),
             HDRi(Resources.GetLocation<Texture2D>("HDRi Skylight")),
+            MultiDrawContextData(Resources.GetContextDataLocation("MultiDraw")),
             FBDepthAttachment(Resources.Get<Texture2D>("Scene Depth")),
             FBDepthAttachmentMSAA(Resources.Get<Texture2D>("Scene Depth MSAA")),
             SceneRadianceFB(std::array{
@@ -117,6 +120,7 @@ namespace FrameGraph
             settings.GLTFMaterialBufferBinding = 2;
             settings.Filters.FrustumCulling = Resources.GetValue<Bool>(VUseFrustumCulling);
             settings.TextureUnitOffset = 4;
+            settings.Camera = Resources.GetMainCamera();
             {
                 DebugScopeMarker opaqueScope("Draw Opaque");
                 
@@ -142,7 +146,7 @@ namespace FrameGraph
             {
                 DebugScopeMarker opaqueScope("Draw Opaque - Two Sided");
                 
-                glEnable(GL_CULL_FACE);
+                glDisable(GL_CULL_FACE);
                 
                 PipelineVariant.SetParameter(kParamMaterialBlendMode, 0);
                 const Pipeline& pipeline = Pipelines.GetVariant(PipelineVariant);
@@ -197,13 +201,15 @@ namespace FrameGraph
             UnBind(SceneRadianceFB);
         }
         
-        void DrawSceneWithFilters(const CommandContext& Resources, const Pipeline& pipeline, DrawGLTFSettings& settings)
+        void DrawSceneWithFilters(const CommandContext& Resources, const Pipeline& pipeline, const DrawGLTFSettings& settings)
         {
             // Collect draw calls
-            DrawCallsList.resize(DrawGLTFElementListSize(Resources, Resources.GetMainCamera(), settings.Filters));
-            DrawGLTFElementListCollect(Resources, Resources.GetMainCamera(), DrawCallsList, settings.Filters);
-            DrawGLTFElementListSort(Resources, Resources.GetMainCamera(), DrawCallsList, SP_SortForRenderingShadedElements);
-            settings.ElementListToDraw = DrawCallsList;
+            if (Resources.GetValue<bool>(VUseDrawcallsSorting))
+            {
+                DrawCallsList.resize(DrawGLTFElementListSize(Resources, settings.Camera, settings.Filters));
+                DrawGLTFElementListCollect(Resources,settings.Camera, DrawCallsList, settings.Filters);
+                DrawGLTFElementListSort(Resources, settings.Camera, DrawCallsList, SP_SortForRenderingShadedElements);
+            }
             
             Bind(pipeline);
             
@@ -267,7 +273,14 @@ namespace FrameGraph
             // Material buffer
             AssertOrWarnCallF(RequestBufferBinding(pipeline, "ParamBuffer", settings.GLTFMaterialBufferBinding) >= 0,, "Failed to request GLTF material Uniform Binding");
             
-            DrawGLTFScene(Resources, pipeline, Resources.GetMainCamera(), settings);
+            if (Resources.GetValue<bool>(VUseDrawcallsSorting))
+            {
+                DrawGLTFScene(Resources, pipeline, settings, DrawCallsList);
+            }
+            else
+            {
+                DrawGLTFScene(Resources, pipeline, settings);
+            }
             
             UnBind(pipeline);
         }
@@ -279,10 +292,12 @@ namespace FrameGraph
             {"SKYLIGHT_METHOD", {"SKYLIGHT_CUBE_MAP", "SKYLIGHT_HDRI"}},
             {"GLTF_MATERIAL_PARAMS_MODE", {"GLTF_MATERIAL_PARAMS_UNIFORMS", "GLTF_MATERIAL_PARAMS_UNIFORM_BUFFER"}},
             {"GLTF_MATERIAL_OPACITY", {"GLTF_MATERIAL_OPAQUE", "GLTF_MATERIAL_MASKED", "GLTF_MATERIAL_TRANSPARENT"}},
+            {"DRAWCALL_METHOD", {"DRAWCALL_REGULAR", "DRAWCALL_MULTIDRAW_ARRAYS", "DRAWCALL_MULTIDRAW_ELEMENTS"}}
         };
         static constexpr PipelineMatrix::Name kParamSkylight = 0;
         static constexpr PipelineMatrix::Name kParamMaterialParamMode = 1;
         static constexpr PipelineMatrix::Name kParamMaterialBlendMode = 2;
+        static constexpr PipelineMatrix::Name kParamDrawMode = 3;
         
         Location VDirectionalLightDirection;
         Location VDirectionalLightColor;
@@ -299,8 +314,11 @@ namespace FrameGraph
         Location PrevSceneRadiance;
         Location PrevSceneDepth;
         Location VUseSSAO;
+        Location VUseDrawcallsSorting;
         Location Cubemap;
         Location HDRi;
+        Location VUseInstancing;
+        Location MultiDrawContextData;
         FrameBuffer::DepthAttachment FBDepthAttachment;
         FrameBuffer::DepthAttachment FBDepthAttachmentMSAA;
         FrameBuffer SceneRadianceFB;

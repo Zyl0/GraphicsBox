@@ -28,6 +28,7 @@
 using namespace Math;
 
 #include "Modules/FrameGraph/Nodes/NativeResolutionRadiance.h"
+#include "Modules/FrameGraph/Nodes/MultiDraw.h"
 #include "Modules/FrameGraph/Nodes/PreviousFrameRadiance.h"
 #include "Modules/FrameGraph/Nodes/MotionVectors.h"
 #include "Modules/FrameGraph/Nodes/SkylightToRadiance.h"
@@ -181,6 +182,7 @@ public:
         
         // Define rendering pipeline
         FrameGraph::Location NativeResolutionRadianceNode = FrameGraph->PushNode<FrameGraph::NativeResolutionRadiance>();
+        FrameGraph::Location MultiDrawNode = FrameGraph->PushNode<FrameGraph::MultiDraw>();
         FrameGraph::Location PreviousFrameNode = FrameGraph->PushNode<FrameGraph::PreviousRadiance>();
         FrameGraph::Location MotionVectorsNode = FrameGraph->PushNode<FrameGraph::MotionVectors>();
         FrameGraph::Location SkylightToRadianceNode = FrameGraph->PushNode<FrameGraph::SkylightToRadiance>();
@@ -191,7 +193,6 @@ public:
         FrameGraph::Location ToneMappingCommandNode = FrameGraph->PushNode<FrameGraph::ToneMappingCommand>();
         
         // Forward command list (frame pipeline 0)
-        FrameForward.Add(NativeResolutionRadianceNode);
         FrameForward.Add(SkylightToRadianceNode);
         FrameForward.Add(MeshToSceneRadianceNode);
         FrameForward.Add(ToneMappingCommandNode);
@@ -199,7 +200,6 @@ public:
         FrameForward.Add(MotionVectorsNode);
 
         // Defered command list (frame pipeline 1)
-        FrameDeffered.Add(NativeResolutionRadianceNode);
         FrameDeffered.Add(SkylightToRadianceNode);
         FrameDeffered.Add(MeshToGBufferNode);
         FrameDeffered.Add(GBufferDirectionalLightRadianceNode);

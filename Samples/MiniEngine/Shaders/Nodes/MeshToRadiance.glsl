@@ -8,6 +8,9 @@
 #define GLTF_MATERIAL_OPAQUE 0
 #define GLTF_MATERIAL_MASKED 1
 #define GLTF_MATERIAL_TRANSPARENT 2
+#define DRAWCALL_REGULAR 0
+#define DRAWCALL_MULTIDRAW_ARRAYS 1
+#define DRAWCALL_MULTIDRAW_ELEMENTS 2
 
 // Scene cameras
 #include "Include/Camera.glsl"
