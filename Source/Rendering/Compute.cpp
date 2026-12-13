@@ -31,7 +31,7 @@ void ComputeDispatch(const Pipeline& Program, uint16_t ThreadBlockCountX, uint16
 {
     if (Program.Type() != Pipeline::Compute) return;
 
-    GLCall(glDispatchCompute(ThreadBlockCountX, ThreadBlockCountY, ThreadBlockCountZ));
+    GLCall(glDispatchCompute(ThreadBlockCountX, ThreadBlockCountY, ThreadBlockCountZ))
 }
 
 void ComputeBarrier(BarrierType Barrier)
@@ -45,6 +45,10 @@ void ComputeBarrier(BarrierType Barrier)
         glBarrier |= GL_ATOMIC_COUNTER_BARRIER_BIT;
     if (Barrier & BarrierType::BT_ShaderStorage)
         glBarrier |= GL_SHADER_STORAGE_BARRIER_BIT;
-
+    if (Barrier & BarrierType::BT_BufferUpdate)
+        glBarrier |= GL_BUFFER_UPDATE_BARRIER_BIT;
+    if (Barrier & BarrierType::BT_Command)
+        glBarrier |= GL_COMMAND_BARRIER_BIT;
+    
     glMemoryBarrier(glBarrier);
 }
