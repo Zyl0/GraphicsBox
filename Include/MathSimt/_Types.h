@@ -14,10 +14,10 @@
 #ifdef USE_OPENMP_4
 #include <omp.h>
 #define MATH_SIMT_PRAGMAFY(X) _Pragma(#X)
-#define MATH_SIMT_OMP_SIMDIFY_FOR(omp_directive_params) MATH_SIMT_PRAGMAFY(omp simd omp_directive_params)
+#define MATH_SIMT_OMP_SIMDIFY_FOR(...) MATH_SIMT_PRAGMAFY(omp simd __VA_ARGS__)
 #else // USE_OPENMP
 #define MATH_SIMT_PRAGMAFY(X)
-#define MATH_SIMT_OMP_SIMDIFY_FOR(omp_directive_params)
+#define MATH_SIMT_OMP_SIMDIFY_FOR(...)
 #endif // !USE_OPENMP
 
 namespace Math::Simt
