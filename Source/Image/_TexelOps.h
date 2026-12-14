@@ -540,19 +540,19 @@ namespace _Image
     {
         switch (Encoding)
         {
-        case Image::Linear:
-        case Image::Unencoded:
+        case Image::Encoding::SE_Linear:
+        case Image::Encoding::SE_Unencoded:
             break;
 
-        case Image::sRGB:
+        case Image::Encoding::SE_sRGB:
             Encoded = sRGB::EOTF(Encoded);
             break;
 
-        case Image::LogC:
+        case Image::Encoding::SE_ArriLogC:
             Encoded = ArriLogC::EOTF(Encoded);
             break;
 
-        case Image::PQ:
+        case Image::Encoding::SE_PQ:
             Encoded = PQ::EOTF(Encoded);
             break;
             
@@ -565,21 +565,21 @@ namespace _Image
     {
         switch (Encoding)
         {
-        case Image::Linear:
-        case Image::Unencoded:
+        case Image::Encoding::SE_Linear:
+        case Image::Encoding::SE_Unencoded:
             break;
 
-        case Image::sRGB:
+        case Image::Encoding::SE_sRGB:
             Encoded.x = sRGB::EOTF(Encoded.x);
             Encoded.y = sRGB::EOTF(Encoded.y);
             break;
 
-        case Image::LogC:
+        case Image::Encoding::SE_ArriLogC:
             Encoded.x = ArriLogC::EOTF(Encoded.x);
             Encoded.y = ArriLogC::EOTF(Encoded.y);
             break;
 
-        case Image::PQ:
+        case Image::Encoding::SE_PQ:
             Encoded.x = PQ::EOTF(Encoded.x);
             Encoded.y = PQ::EOTF(Encoded.y);
             break;
@@ -593,23 +593,23 @@ namespace _Image
     {
         switch (Encoding)
         {
-        case Image::Linear:
-        case Image::Unencoded:
+        case Image::Encoding::SE_Linear:
+        case Image::Encoding::SE_Unencoded:
             break;
 
-        case Image::sRGB:
+        case Image::Encoding::SE_sRGB:
             Encoded.x = sRGB::EOTF(Encoded.x);
             Encoded.y = sRGB::EOTF(Encoded.y);
             Encoded.z = sRGB::EOTF(Encoded.z);
             break;
 
-        case Image::LogC:
+        case Image::Encoding::SE_ArriLogC:
             Encoded.x = ArriLogC::EOTF(Encoded.x);
             Encoded.y = ArriLogC::EOTF(Encoded.y);
             Encoded.z = ArriLogC::EOTF(Encoded.z);
             break;
 
-        case Image::PQ:
+        case Image::Encoding::SE_PQ:
             Encoded.x = PQ::EOTF(Encoded.x);
             Encoded.y = PQ::EOTF(Encoded.y);
             Encoded.z = PQ::EOTF(Encoded.z);
@@ -624,23 +624,23 @@ namespace _Image
     {
         switch (Encoding)
         {
-        case Image::Linear:
-        case Image::Unencoded:
+        case Image::Encoding::SE_Linear:
+        case Image::Encoding::SE_Unencoded:
             break;
 
-        case Image::sRGB:
+        case Image::Encoding::SE_sRGB:
             Encoded.x = sRGB::EOTF(Encoded.x);
             Encoded.y = sRGB::EOTF(Encoded.y);
             Encoded.z = sRGB::EOTF(Encoded.z);
             break;
 
-        case Image::LogC:
+        case Image::Encoding::SE_ArriLogC:
             Encoded.x = ArriLogC::EOTF(Encoded.x);
             Encoded.y = ArriLogC::EOTF(Encoded.y);
             Encoded.z = ArriLogC::EOTF(Encoded.z);
             break;
 
-        case Image::PQ:
+        case Image::Encoding::SE_PQ:
             Encoded.x = PQ::EOTF(Encoded.x);
             Encoded.y = PQ::EOTF(Encoded.y);
             Encoded.z = PQ::EOTF(Encoded.z);
@@ -655,19 +655,19 @@ namespace _Image
     {
         switch (Encoding)
         {
-        case Image::Linear:
-        case Image::Unencoded:
+        case Image::Encoding::SE_Linear:
+        case Image::Encoding::SE_Unencoded:
             break;
 
-        case Image::sRGB:
+        case Image::Encoding::SE_sRGB:
             Linear = sRGB::OETF(Linear);
             break;
 
-        case Image::LogC:
+        case Image::Encoding::SE_ArriLogC:
             Linear = ArriLogC::EOTF(Linear);
             break;
 
-        case Image::PQ:
+        case Image::Encoding::SE_PQ:
             Linear = PQ::OETF(Linear);
             break;
             
@@ -680,21 +680,21 @@ namespace _Image
     {
         switch (Encoding)
         {
-        case Image::Linear:
-        case Image::Unencoded:
+        case Image::Encoding::SE_Linear:
+        case Image::Encoding::SE_Unencoded:
             break;
 
-        case Image::sRGB:
+        case Image::Encoding::SE_sRGB:
             Linear.x = sRGB::OETF(Linear.x);
             Linear.y = sRGB::OETF(Linear.y);
             break;
 
-        case Image::LogC:
+        case Image::Encoding::SE_ArriLogC:
             Linear.x = ArriLogC::EOTF(Linear.x);
             Linear.y = ArriLogC::EOTF(Linear.y);
             break;
 
-        case Image::PQ:
+        case Image::Encoding::SE_PQ:
             Linear.x = PQ::OETF(Linear.x);
             Linear.y = PQ::OETF(Linear.y);
             break;
@@ -708,23 +708,23 @@ namespace _Image
     {
         switch (Encoding)
         {
-        case Image::Linear:
-        case Image::Unencoded:
+        case Image::Encoding::SE_Linear:
+        case Image::Encoding::SE_Unencoded:
             break;
 
-        case Image::sRGB:
+        case Image::Encoding::SE_sRGB:
             Linear.x = sRGB::OETF(Linear.x);
             Linear.y = sRGB::OETF(Linear.y);
             Linear.z = sRGB::OETF(Linear.z);
             break;
 
-        case Image::LogC:
+        case Image::Encoding::SE_ArriLogC:
             Linear.x = ArriLogC::EOTF(Linear.x);
             Linear.y = ArriLogC::EOTF(Linear.y);
             Linear.z = ArriLogC::EOTF(Linear.z);
             break;
 
-        case Image::PQ:
+        case Image::Encoding::SE_PQ:
             Linear.x = PQ::OETF(Linear.x);
             Linear.y = PQ::OETF(Linear.y);
             Linear.z = PQ::OETF(Linear.z);
@@ -739,23 +739,23 @@ namespace _Image
     {
         switch (Encoding)
         {
-        case Image::Linear:
-        case Image::Unencoded:
+        case Image::Encoding::SE_Linear:
+        case Image::Encoding::SE_Unencoded:
             break;
 
-        case Image::sRGB:
+        case Image::Encoding::SE_sRGB:
             Linear.x = sRGB::OETF(Linear.x);
             Linear.y = sRGB::OETF(Linear.y);
             Linear.z = sRGB::OETF(Linear.z);
             break;
 
-        case Image::LogC:
+        case Image::Encoding::SE_ArriLogC:
             Linear.x = ArriLogC::EOTF(Linear.x);
             Linear.y = ArriLogC::EOTF(Linear.y);
             Linear.z = ArriLogC::EOTF(Linear.z);
             break;
 
-        case Image::PQ:
+        case Image::Encoding::SE_PQ:
             Linear.x = PQ::OETF(Linear.x);
             Linear.y = PQ::OETF(Linear.y);
             Linear.z = PQ::OETF(Linear.z);
@@ -771,19 +771,19 @@ namespace _Image
     {
         switch (Encoding)
         {
-        case Image::Linear:
-        case Image::Unencoded:
+        case Image::Encoding::SE_Linear:
+        case Image::Encoding::SE_Unencoded:
             break;
 
-        case Image::sRGB:
+        case Image::Encoding::SE_sRGB:
             Encoded = sRGB::EOTF(Encoded);
             break;
 
-        case Image::LogC:
+        case Image::Encoding::SE_ArriLogC:
             Encoded = ArriLogC::EOTF(Encoded);
             break;
 
-        case Image::PQ:
+        case Image::Encoding::SE_PQ:
             Encoded = PQ::EOTF(Encoded);
             break;
             
@@ -796,21 +796,21 @@ namespace _Image
     {
         switch (Encoding)
         {
-        case Image::Linear:
-        case Image::Unencoded:
+        case Image::Encoding::SE_Linear:
+        case Image::Encoding::SE_Unencoded:
             break;
 
-        case Image::sRGB:
+        case Image::Encoding::SE_sRGB:
             Encoded.x = sRGB::EOTF(Encoded.x);
             Encoded.y = sRGB::EOTF(Encoded.y);
             break;
 
-        case Image::LogC:
+        case Image::Encoding::SE_ArriLogC:
             Encoded.x = ArriLogC::EOTF(Encoded.x);
             Encoded.y = ArriLogC::EOTF(Encoded.y);
             break;
 
-        case Image::PQ:
+        case Image::Encoding::SE_PQ:
             Encoded.x = PQ::EOTF(Encoded.x);
             Encoded.y = PQ::EOTF(Encoded.y);
             break;
@@ -824,23 +824,23 @@ namespace _Image
     {
         switch (Encoding)
         {
-        case Image::Linear:
-        case Image::Unencoded:
+        case Image::Encoding::SE_Linear:
+        case Image::Encoding::SE_Unencoded:
             break;
 
-        case Image::sRGB:
+        case Image::Encoding::SE_sRGB:
             Encoded.x = sRGB::EOTF(Encoded.x);
             Encoded.y = sRGB::EOTF(Encoded.y);
             Encoded.z = sRGB::EOTF(Encoded.z);
             break;
 
-        case Image::LogC:
+        case Image::Encoding::SE_ArriLogC:
             Encoded.x = ArriLogC::EOTF(Encoded.x);
             Encoded.y = ArriLogC::EOTF(Encoded.y);
             Encoded.z = ArriLogC::EOTF(Encoded.z);
             break;
 
-        case Image::PQ:
+        case Image::Encoding::SE_PQ:
             Encoded.x = PQ::EOTF(Encoded.x);
             Encoded.y = PQ::EOTF(Encoded.y);
             Encoded.z = PQ::EOTF(Encoded.z);
@@ -855,23 +855,23 @@ namespace _Image
     {
         switch (Encoding)
         {
-        case Image::Linear:
-        case Image::Unencoded:
+        case Image::Encoding::SE_Linear:
+        case Image::Encoding::SE_Unencoded:
             break;
 
-        case Image::sRGB:
+        case Image::Encoding::SE_sRGB:
             Encoded.x = sRGB::EOTF(Encoded.x);
             Encoded.y = sRGB::EOTF(Encoded.y);
             Encoded.z = sRGB::EOTF(Encoded.z);
             break;
 
-        case Image::LogC:
+        case Image::Encoding::SE_ArriLogC:
             Encoded.x = ArriLogC::EOTF(Encoded.x);
             Encoded.y = ArriLogC::EOTF(Encoded.y);
             Encoded.z = ArriLogC::EOTF(Encoded.z);
             break;
 
-        case Image::PQ:
+        case Image::Encoding::SE_PQ:
             Encoded.x = PQ::EOTF(Encoded.x);
             Encoded.y = PQ::EOTF(Encoded.y);
             Encoded.z = PQ::EOTF(Encoded.z);
@@ -886,19 +886,19 @@ namespace _Image
     {
         switch (Encoding)
         {
-        case Image::Linear:
-        case Image::Unencoded:
+        case Image::Encoding::SE_Linear:
+        case Image::Encoding::SE_Unencoded:
             break;
 
-        case Image::sRGB:
+        case Image::Encoding::SE_sRGB:
             Linear = sRGB::OETF(Linear);
             break;
 
-        case Image::LogC:
+        case Image::Encoding::SE_ArriLogC:
             Linear = ArriLogC::EOTF(Linear);
             break;
 
-        case Image::PQ:
+        case Image::Encoding::SE_PQ:
             Linear = PQ::OETF(Linear);
             break;
             
@@ -911,21 +911,21 @@ namespace _Image
     {
         switch (Encoding)
         {
-        case Image::Linear:
-        case Image::Unencoded:
+        case Image::Encoding::SE_Linear:
+        case Image::Encoding::SE_Unencoded:
             break;
 
-        case Image::sRGB:
+        case Image::Encoding::SE_sRGB:
             Linear.x = sRGB::OETF(Linear.x);
             Linear.y = sRGB::OETF(Linear.y);
             break;
 
-        case Image::LogC:
+        case Image::Encoding::SE_ArriLogC:
             Linear.x = ArriLogC::EOTF(Linear.x);
             Linear.y = ArriLogC::EOTF(Linear.y);
             break;
 
-        case Image::PQ:
+        case Image::Encoding::SE_PQ:
             Linear.x = PQ::OETF(Linear.x);
             Linear.y = PQ::OETF(Linear.y);
             break;
@@ -939,23 +939,23 @@ namespace _Image
     {
         switch (Encoding)
         {
-        case Image::Linear:
-        case Image::Unencoded:
+        case Image::Encoding::SE_Linear:
+        case Image::Encoding::SE_Unencoded:
             break;
 
-        case Image::sRGB:
+        case Image::Encoding::SE_sRGB:
             Linear.x = sRGB::OETF(Linear.x);
             Linear.y = sRGB::OETF(Linear.y);
             Linear.z = sRGB::OETF(Linear.z);
             break;
 
-        case Image::LogC:
+        case Image::Encoding::SE_ArriLogC:
             Linear.x = ArriLogC::EOTF(Linear.x);
             Linear.y = ArriLogC::EOTF(Linear.y);
             Linear.z = ArriLogC::EOTF(Linear.z);
             break;
 
-        case Image::PQ:
+        case Image::Encoding::SE_PQ:
             Linear.x = PQ::OETF(Linear.x);
             Linear.y = PQ::OETF(Linear.y);
             Linear.z = PQ::OETF(Linear.z);
@@ -970,23 +970,23 @@ namespace _Image
     {
         switch (Encoding)
         {
-        case Image::Linear:
-        case Image::Unencoded:
+        case Image::Encoding::SE_Linear:
+        case Image::Encoding::SE_Unencoded:
             break;
 
-        case Image::sRGB:
+        case Image::Encoding::SE_sRGB:
             Linear.x = sRGB::OETF(Linear.x);
             Linear.y = sRGB::OETF(Linear.y);
             Linear.z = sRGB::OETF(Linear.z);
             break;
 
-        case Image::LogC:
+        case Image::Encoding::SE_ArriLogC:
             Linear.x = ArriLogC::EOTF(Linear.x);
             Linear.y = ArriLogC::EOTF(Linear.y);
             Linear.z = ArriLogC::EOTF(Linear.z);
             break;
 
-        case Image::PQ:
+        case Image::Encoding::SE_PQ:
             Linear.x = PQ::OETF(Linear.x);
             Linear.y = PQ::OETF(Linear.y);
             Linear.z = PQ::OETF(Linear.z);

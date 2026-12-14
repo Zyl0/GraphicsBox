@@ -109,7 +109,7 @@ public:
         
         m_SamplePipeline.emplace(PipelineFromFile("Draw example triangle", Pipeline::VERTEX_SHADER | Pipeline::FRAGMENT_SHADER, "MeshToFrame.glsl"));
         
-        m_WriteImage.emplace(Width, Height, Image::UnsignedByte, Image::RGB, Image::Linear, nullptr);
+        m_WriteImage.emplace(Width, Height, Image::UnsignedByte, Image::RGB, SE_Linear, nullptr);
     }
 
     void Tick(double deltaTime) override
@@ -132,7 +132,7 @@ public:
         {
             m_Camera.SetProjection(Width, Height, Radians(m_FOV), m_ZNear, m_ZFar);
             m_WriteImage.reset();
-            m_WriteImage.emplace(Width, Height, Image::UnsignedByte, Image::RGB, Image::Linear, nullptr);
+            m_WriteImage.emplace(Width, Height, Image::UnsignedByte, Image::RGB, SE_Linear, nullptr);
         }
         
         UpdateCamera(*Window, deltaTime, m_Camera);

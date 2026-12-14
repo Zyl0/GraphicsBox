@@ -72,7 +72,7 @@ uint32_t Image::PixelSize(Type ComponentType, Layout ComponentLayout)
 Image::Image() :
     m_Width(0), m_Height(0), m_Mips(0),
     m_ComponentType(Byte),
-    m_ComponentLayout(R), m_ComponentEncoding(Unencoded),
+    m_ComponentLayout(R), m_ComponentEncoding(SE_Unencoded),
     m_Data(nullptr)
 {
 }
@@ -290,124 +290,124 @@ static Image LoadImageDDSFromMemory(const uint8_t* data, size_t size)
         switch (format)
         {
         case DDSFile::DXGIFormat::R32G32B32A32_Float:
-            return Image(width, height, Image::Float, Image::RGBA, Image::Linear, mip0->m_mem);
+            return Image(width, height, Image::Float, Image::RGBA, Image::Encoding::SE_Linear, mip0->m_mem);
             
         case DDSFile::DXGIFormat::R32G32B32A32_UInt:
-            return Image(width, height, Image::UnsignedInt, Image::RGBA, Image::Unencoded, mip0->m_mem);
+            return Image(width, height, Image::UnsignedInt, Image::RGBA, Image::Encoding::SE_Unencoded, mip0->m_mem);
             
         case DDSFile::DXGIFormat::R32G32B32A32_SInt:
-            return Image(width, height, Image::Int, Image::RGBA, Image::Unencoded, mip0->m_mem);
+            return Image(width, height, Image::Int, Image::RGBA, Image::Encoding::SE_Unencoded, mip0->m_mem);
             
         case DDSFile::DXGIFormat::R32G32B32_Float:
-            return Image(width, height, Image::Float, Image::RGB, Image::Linear, mip0->m_mem);
+            return Image(width, height, Image::Float, Image::RGB, Image::Encoding::SE_Linear, mip0->m_mem);
             
         case DDSFile::DXGIFormat::R32G32B32_UInt:
-            return Image(width, height, Image::UnsignedInt, Image::RGB, Image::Unencoded, mip0->m_mem);
+            return Image(width, height, Image::UnsignedInt, Image::RGB, Image::Encoding::SE_Unencoded, mip0->m_mem);
             
         case DDSFile::DXGIFormat::R32G32B32_SInt:
-            return Image(width, height, Image::Int, Image::RGB, Image::Unencoded, mip0->m_mem);
+            return Image(width, height, Image::Int, Image::RGB, Image::Encoding::SE_Unencoded, mip0->m_mem);
             
         case DDSFile::DXGIFormat::R16G16B16A16_UNorm:
-            return Image(width, height, Image::UnsignedShort, Image::RGBA, Image::Unencoded, mip0->m_mem);
+            return Image(width, height, Image::UnsignedShort, Image::RGBA, Image::Encoding::SE_Unencoded, mip0->m_mem);
             
         case DDSFile::DXGIFormat::R16G16B16A16_UInt:
-            return Image(width, height, Image::UnsignedShort, Image::RGBA, Image::Linear, mip0->m_mem);
+            return Image(width, height, Image::UnsignedShort, Image::RGBA, Image::Encoding::SE_Linear, mip0->m_mem);
             
         case DDSFile::DXGIFormat::R16G16B16A16_SNorm:
-            return Image(width, height, Image::Short, Image::RGBA, Image::Unencoded, mip0->m_mem);
+            return Image(width, height, Image::Short, Image::RGBA, Image::Encoding::SE_Unencoded, mip0->m_mem);
             
         case DDSFile::DXGIFormat::R16G16B16A16_SInt:
-            return Image(width, height, Image::Short, Image::RGBA, Image::Linear, mip0->m_mem);
+            return Image(width, height, Image::Short, Image::RGBA, Image::Encoding::SE_Linear, mip0->m_mem);
             
         case DDSFile::DXGIFormat::R32G32_Float:
-            return Image(width, height, Image::Float, Image::RG, Image::Linear, mip0->m_mem);
+            return Image(width, height, Image::Float, Image::RG, Image::Encoding::SE_Linear, mip0->m_mem);
             
         case DDSFile::DXGIFormat::R32G32_UInt:
-            return Image(width, height, Image::UnsignedInt, Image::RG, Image::Unencoded, mip0->m_mem);
+            return Image(width, height, Image::UnsignedInt, Image::RG, Image::Encoding::SE_Unencoded, mip0->m_mem);
             
         case DDSFile::DXGIFormat::R32G32_SInt:
-            return Image(width, height, Image::Int, Image::RG, Image::Unencoded, mip0->m_mem);
+            return Image(width, height, Image::Int, Image::RG, Image::Encoding::SE_Unencoded, mip0->m_mem);
         
         case DDSFile::DXGIFormat::R8G8B8A8_UNorm:
-            return Image(width, height, Image::UnsignedByte, Image::RGBA, Image::Linear, mip0->m_mem);
+            return Image(width, height, Image::UnsignedByte, Image::RGBA, Image::Encoding::SE_Linear, mip0->m_mem);
             
         case DDSFile::DXGIFormat::R8G8B8A8_UNorm_SRGB:
-            return Image(width, height, Image::UnsignedByte, Image::RGBA, Image::sRGB, mip0->m_mem);
+            return Image(width, height, Image::UnsignedByte, Image::RGBA, Image::Encoding::SE_sRGB, mip0->m_mem);
             
         case DDSFile::DXGIFormat::R8G8B8A8_UInt:
-            return Image(width, height, Image::UnsignedByte, Image::RGBA, Image::Unencoded, mip0->m_mem);
+            return Image(width, height, Image::UnsignedByte, Image::RGBA, Image::Encoding::SE_Unencoded, mip0->m_mem);
             
         case DDSFile::DXGIFormat::R8G8B8A8_SNorm:
-            return Image(width, height, Image::Byte, Image::RGBA, Image::Linear, mip0->m_mem);
+            return Image(width, height, Image::Byte, Image::RGBA, Image::Encoding::SE_Linear, mip0->m_mem);
             
         case DDSFile::DXGIFormat::R8G8B8A8_SInt:
-            return Image(width, height, Image::Byte, Image::RGBA, Image::Unencoded, mip0->m_mem);
+            return Image(width, height, Image::Byte, Image::RGBA, Image::Encoding::SE_Unencoded, mip0->m_mem);
             
         case DDSFile::DXGIFormat::R16G16_UNorm:
-            return Image(width, height, Image::UnsignedShort, Image::RG, Image::Linear, mip0->m_mem);
+            return Image(width, height, Image::UnsignedShort, Image::RG, Image::Encoding::SE_Linear, mip0->m_mem);
             
         case DDSFile::DXGIFormat::R16G16_UInt:
-            return Image(width, height, Image::UnsignedShort, Image::RG, Image::Unencoded, mip0->m_mem);
+            return Image(width, height, Image::UnsignedShort, Image::RG, Image::Encoding::SE_Unencoded, mip0->m_mem);
             
         case DDSFile::DXGIFormat::R16G16_SNorm:
-            return Image(width, height, Image::Short, Image::RG, Image::Linear, mip0->m_mem);
+            return Image(width, height, Image::Short, Image::RG, Image::Encoding::SE_Linear, mip0->m_mem);
             
         case DDSFile::DXGIFormat::R16G16_SInt:
-            return Image(width, height, Image::Short, Image::RG, Image::Unencoded, mip0->m_mem);
+            return Image(width, height, Image::Short, Image::RG, Image::Encoding::SE_Unencoded, mip0->m_mem);
             
         case DDSFile::DXGIFormat::D32_Float:
         case DDSFile::DXGIFormat::R32_Float:
-            return Image(width, height, Image::Float, Image::R, Image::Linear, mip0->m_mem);
+            return Image(width, height, Image::Float, Image::R, Image::Encoding::SE_Linear, mip0->m_mem);
             
         case DDSFile::DXGIFormat::R32_UInt:
-            return Image(width, height, Image::UnsignedInt, Image::R, Image::Unencoded, mip0->m_mem);
+            return Image(width, height, Image::UnsignedInt, Image::R, Image::Encoding::SE_Unencoded, mip0->m_mem);
             
         case DDSFile::DXGIFormat::R32_SInt:
-            return Image(width, height, Image::Int, Image::R, Image::Unencoded, mip0->m_mem);
+            return Image(width, height, Image::Int, Image::R, Image::Encoding::SE_Unencoded, mip0->m_mem);
 
         case DDSFile::DXGIFormat::R8G8_UNorm:
-            return Image(width, height, Image::UnsignedByte, Image::RG, Image::Linear, mip0->m_mem);
+            return Image(width, height, Image::UnsignedByte, Image::RG, Image::Encoding::SE_Linear, mip0->m_mem);
             
         case DDSFile::DXGIFormat::R8G8_UInt:
-            return Image(width, height, Image::UnsignedByte, Image::RG, Image::Unencoded, mip0->m_mem);
+            return Image(width, height, Image::UnsignedByte, Image::RG, Image::Encoding::SE_Unencoded, mip0->m_mem);
             
         case DDSFile::DXGIFormat::R8G8_SNorm:
-            return Image(width, height, Image::Byte, Image::RG, Image::Linear, mip0->m_mem);
+            return Image(width, height, Image::Byte, Image::RG, Image::Encoding::SE_Linear, mip0->m_mem);
             
         case DDSFile::DXGIFormat::R8G8_SInt:
-            return Image(width, height, Image::Byte, Image::RG, Image::Unencoded, mip0->m_mem);
+            return Image(width, height, Image::Byte, Image::RG, Image::Encoding::SE_Unencoded, mip0->m_mem);
             
         case DDSFile::DXGIFormat::D16_UNorm:
         case DDSFile::DXGIFormat::R16_UNorm:
-            return Image(width, height, Image::UnsignedShort, Image::R, Image::Linear, mip0->m_mem);
+            return Image(width, height, Image::UnsignedShort, Image::R, Image::Encoding::SE_Linear, mip0->m_mem);
         
         case DDSFile::DXGIFormat::R16_UInt:
-            return Image(width, height, Image::UnsignedShort, Image::R, Image::Unencoded, mip0->m_mem);
+            return Image(width, height, Image::UnsignedShort, Image::R, Image::Encoding::SE_Unencoded, mip0->m_mem);
             
         case DDSFile::DXGIFormat::R16_SNorm:
-            return Image(width, height, Image::Short, Image::R, Image::Linear, mip0->m_mem);
+            return Image(width, height, Image::Short, Image::R, Image::Encoding::SE_Linear, mip0->m_mem);
             
         case DDSFile::DXGIFormat::R16_SInt:
-            return Image(width, height, Image::Short, Image::R, Image::Unencoded, mip0->m_mem);
+            return Image(width, height, Image::Short, Image::R, Image::Encoding::SE_Unencoded, mip0->m_mem);
             
         case DDSFile::DXGIFormat::A8_UNorm:
         case DDSFile::DXGIFormat::R8_UNorm:
-            return Image(width, height, Image::UnsignedByte, Image::R, Image::Linear, mip0->m_mem);
+            return Image(width, height, Image::UnsignedByte, Image::R, Image::Encoding::SE_Linear, mip0->m_mem);
             
         case DDSFile::DXGIFormat::R8_UInt:
-            return Image(width, height, Image::UnsignedByte, Image::R, Image::Unencoded, mip0->m_mem);
+            return Image(width, height, Image::UnsignedByte, Image::R, Image::Encoding::SE_Unencoded, mip0->m_mem);
             
         case DDSFile::DXGIFormat::R8_SNorm:
-            return Image(width, height, Image::Byte, Image::R, Image::Linear, mip0->m_mem);
+            return Image(width, height, Image::Byte, Image::R, Image::Encoding::SE_Linear, mip0->m_mem);
             
         case DDSFile::DXGIFormat::R8_SInt:
-            return Image(width, height, Image::Byte, Image::R, Image::Unencoded, mip0->m_mem);
+            return Image(width, height, Image::Byte, Image::R, Image::Encoding::SE_Unencoded, mip0->m_mem);
         
 
         case DDSFile::DXGIFormat::B8G8R8X8_UNorm:
-            return Image(width, height, Image::UnsignedByte, Image::BGR, Image::Unencoded, mip0->m_mem);
+            return Image(width, height, Image::UnsignedByte, Image::BGR, Image::Encoding::SE_Linear, mip0->m_mem);
         case DDSFile::DXGIFormat::B8G8R8X8_UNorm_SRGB:
-            return Image(width, height, Image::UnsignedByte, Image::BGR, Image::sRGB, mip0->m_mem);
+            return Image(width, height, Image::UnsignedByte, Image::BGR, Image::Encoding::SE_sRGB, mip0->m_mem);
             
             
         case DDSFile::DXGIFormat::BC1_UNorm:
@@ -422,7 +422,7 @@ static Image LoadImageDDSFromMemory(const uint8_t* data, size_t size)
                 uint8_t* dst = rgba.data() + (size_t)(y * pitch + x * 4);
                 bcdec_bc1(block, dst, pitch);
             }
-            return Image(width, height, Image::UnsignedByte, Image::RGBA, Image::sRGB, rgba.data());
+            return Image(width, height, Image::UnsignedByte, Image::RGBA, Image::Encoding::SE_sRGB, rgba.data());
         }
             
         case DDSFile::DXGIFormat::BC2_UNorm:
@@ -437,7 +437,7 @@ static Image LoadImageDDSFromMemory(const uint8_t* data, size_t size)
                 uint8_t* dst = rgba.data() + (size_t)(y * pitch + x * 4);
                 bcdec_bc2(block, dst, pitch);
             }
-            return Image(width, height, Image::UnsignedByte, Image::RGBA, Image::sRGB, rgba.data());
+            return Image(width, height, Image::UnsignedByte, Image::RGBA, Image::Encoding::SE_sRGB, rgba.data());
         }
             
         case DDSFile::DXGIFormat::BC3_UNorm:
@@ -452,7 +452,7 @@ static Image LoadImageDDSFromMemory(const uint8_t* data, size_t size)
                 uint8_t* dst = rgba.data() + (size_t)(y * pitch + x * 4);
                 bcdec_bc3(block, dst, pitch);
             }
-            return Image(width, height, Image::UnsignedByte, Image::RGBA, Image::sRGB, rgba.data());
+            return Image(width, height, Image::UnsignedByte, Image::RGBA, Image::Encoding::SE_sRGB, rgba.data());
         }
             
         case DDSFile::DXGIFormat::BC4_UNorm:
@@ -467,7 +467,7 @@ static Image LoadImageDDSFromMemory(const uint8_t* data, size_t size)
                 uint8_t* dst = r.data() + (size_t)(y * pitch + x * 4);
                 bcdec_bc4(block, dst, pitch);
             }
-            return Image(width, height, Image::UnsignedByte, Image::R, Image::Linear, r.data());
+            return Image(width, height, Image::UnsignedByte, Image::R, Image::Encoding::SE_Linear, r.data());
         }
             
         case DDSFile::DXGIFormat::BC5_UNorm:
@@ -483,7 +483,7 @@ static Image LoadImageDDSFromMemory(const uint8_t* data, size_t size)
                 bcdec_bc5(block, dst, pitch);
             }
             
-            return Image(width, height, Image::UnsignedByte, Image::RG, Image::Linear, rg.data());
+            return Image(width, height, Image::UnsignedByte, Image::RG, Image::Encoding::SE_Linear, rg.data());
         }
         
         case DDSFile::DXGIFormat::BC6H_UF16:
@@ -498,7 +498,7 @@ static Image LoadImageDDSFromMemory(const uint8_t* data, size_t size)
                     bcdec_bc6h_float(block, dst, pitch, false);
                 }
     
-            return Image(width, height, Image::Float, Image::RGB, Image::Linear, rgb.data());
+            return Image(width, height, Image::Float, Image::RGB, Image::Encoding::SE_Linear, rgb.data());
         }
             
         case DDSFile::DXGIFormat::BC6H_SF16:
@@ -513,7 +513,7 @@ static Image LoadImageDDSFromMemory(const uint8_t* data, size_t size)
                 bcdec_bc6h_float(block, dst, pitch, true);
             }
         
-            return Image(width, height, Image::Float, Image::RGB, Image::Linear, rgb.data());
+            return Image(width, height, Image::Float, Image::RGB, Image::Encoding::SE_Linear, rgb.data());
         }
             
             break;
@@ -531,13 +531,13 @@ static Image LoadImageDDSFromMemory(const uint8_t* data, size_t size)
                 bcdec_bc7(block, dst, pitch);
             }
             
-            return Image(width, height, Image::UnsignedByte, Image::RGBA, Image::sRGB, rgba.data());
+            return Image(width, height, Image::UnsignedByte, Image::RGBA, Image::Encoding::SE_sRGB, rgba.data());
         }
             
         case DDSFile::DXGIFormat::B8G8R8A8_UNorm:
-            // return Image(width, height, Image::UnsignedByte, Image::BGR, Image::Unencoded, mip0->m_mem);
+            // return Image(width, height, Image::UnsignedByte, Image::BGR, Image::Encoding::SE_Unencoded, mip0->m_mem);
         case DDSFile::DXGIFormat::B8G8R8A8_UNorm_SRGB:
-            // return Image(width, height, Image::UnsignedByte, Image::BGR, Image::sRGB, mip0->m_mem);
+            // return Image(width, height, Image::UnsignedByte, Image::BGR, Image::Encoding::SE_sRGB, mip0->m_mem);
         case DDSFile::DXGIFormat::Unknown:
         case DDSFile::DXGIFormat::R32G32B32A32_Typeless:
         case DDSFile::DXGIFormat::R32G32B32_Typeless:
@@ -649,226 +649,226 @@ static bool LoadImageDDSFromMemory(const uint8_t* data, size_t size, Image& Imag
         case DDSFile::DXGIFormat::R32G32B32A32_Float:
             componentType = Image::Float;
             componentLayout = Image::RGBA;
-            encoding = Image::Linear;
+            encoding = Image::Encoding::SE_Linear;
             break;
             
         case DDSFile::DXGIFormat::R32G32B32A32_UInt:
             componentType = Image::UnsignedInt;
             componentLayout = Image::RGBA;
-            encoding = Image::Unencoded;
+            encoding = Image::Encoding::SE_Unencoded;
             break;
             
         case DDSFile::DXGIFormat::R32G32B32A32_SInt:
             componentType = Image::Int;
             componentLayout = Image::RGBA;
-            encoding = Image::Unencoded;
+            encoding = Image::Encoding::SE_Unencoded;
             break;
             
         case DDSFile::DXGIFormat::R32G32B32_Float:
             componentType = Image::Float;
             componentLayout = Image::RGB;
-            encoding = Image::Linear;
+            encoding = Image::Encoding::SE_Linear;
             break;
             
         case DDSFile::DXGIFormat::R32G32B32_UInt:
             componentType = Image::UnsignedInt;
             componentLayout = Image::RGB;
-            encoding = Image::Unencoded;
+            encoding = Image::Encoding::SE_Unencoded;
             break;
             
         case DDSFile::DXGIFormat::R32G32B32_SInt:
             componentType = Image::Int;
             componentLayout = Image::RGB;
-            encoding = Image::Unencoded;
+            encoding = Image::Encoding::SE_Unencoded;
             break;
             
         case DDSFile::DXGIFormat::R16G16B16A16_UNorm:
             componentType = Image::UnsignedShort;
             componentLayout = Image::RGBA;
-            encoding = Image::Linear;
+            encoding = Image::Encoding::SE_Linear;
             break;
             
         case DDSFile::DXGIFormat::R16G16B16A16_UInt:
             componentType = Image::UnsignedShort;
             componentLayout = Image::RGBA;
-            encoding = Image::Unencoded;
+            encoding = Image::Encoding::SE_Unencoded;
             break;
             
         case DDSFile::DXGIFormat::R16G16B16A16_SNorm:
             componentType = Image::Short;
             componentLayout = Image::RGBA;
-            encoding = Image::Linear;
+            encoding = Image::Encoding::SE_Linear;
             break;
             
         case DDSFile::DXGIFormat::R16G16B16A16_SInt:
             componentType = Image::Short;
             componentLayout = Image::RGBA;
-            encoding = Image::Unencoded;
+            encoding = Image::Encoding::SE_Unencoded;
             break;
             
         case DDSFile::DXGIFormat::R32G32_Float:
             componentType = Image::Float;
             componentLayout = Image::RG;
-            encoding = Image::Linear;
+            encoding = Image::Encoding::SE_Linear;
             break;
             
         case DDSFile::DXGIFormat::R32G32_UInt:
             componentType = Image::UnsignedInt;
             componentLayout = Image::RG;
-            encoding = Image::Unencoded;
+            encoding = Image::Encoding::SE_Unencoded;
             break;
             
         case DDSFile::DXGIFormat::R32G32_SInt:
             componentType = Image::Int;
             componentLayout = Image::RG;
-            encoding = Image::Unencoded;
+            encoding = Image::Encoding::SE_Unencoded;
             break;
         
         case DDSFile::DXGIFormat::R8G8B8A8_UNorm:
             componentType = Image::UnsignedByte;
             componentLayout = Image::RGBA;
-            encoding = Image::Linear;
+            encoding = Image::Encoding::SE_Linear;
             break;
             
         case DDSFile::DXGIFormat::R8G8B8A8_UNorm_SRGB:
             componentType = Image::UnsignedByte;
             componentLayout = Image::RGBA;
-            encoding = Image::sRGB;
+            encoding = Image::Encoding::SE_sRGB;
             break;
             
         case DDSFile::DXGIFormat::R8G8B8A8_UInt:
             componentType = Image::UnsignedByte;
             componentLayout = Image::RGBA;
-            encoding = Image::Unencoded;
+            encoding = Image::Encoding::SE_Unencoded;
             break;
             
         case DDSFile::DXGIFormat::R8G8B8A8_SNorm:
             componentType = Image::Byte;
             componentLayout = Image::RGBA;
-            encoding = Image::Linear;
+            encoding = Image::Encoding::SE_Linear;
             break;
             
         case DDSFile::DXGIFormat::R8G8B8A8_SInt:
             componentType = Image::Byte;
             componentLayout = Image::RGBA;
-            encoding = Image::Unencoded;
+            encoding = Image::Encoding::SE_Unencoded;
             break;
             
         case DDSFile::DXGIFormat::R16G16_UNorm:
             componentType = Image::UnsignedShort;
             componentLayout = Image::RG;
-            encoding = Image::Linear;
+            encoding = Image::Encoding::SE_Linear;
             break;
             
         case DDSFile::DXGIFormat::R16G16_UInt:
             componentType = Image::UnsignedShort;
             componentLayout = Image::RG;
-            encoding = Image::Unencoded;
+            encoding = Image::Encoding::SE_Unencoded;
             break;
             
         case DDSFile::DXGIFormat::R16G16_SNorm:
             componentType = Image::Short;
             componentLayout = Image::RG;
-            encoding = Image::Linear;
+            encoding = Image::Encoding::SE_Linear;
             break;
             
         case DDSFile::DXGIFormat::R16G16_SInt:
             componentType = Image::Short;
             componentLayout = Image::RG;
-            encoding = Image::Unencoded;
+            encoding = Image::Encoding::SE_Unencoded;
             break;
             
         case DDSFile::DXGIFormat::D32_Float:
         case DDSFile::DXGIFormat::R32_Float:
             componentType = Image::Float;
             componentLayout = Image::R;
-            encoding = Image::Linear;
+            encoding = Image::Encoding::SE_Linear;
             break;
             
         case DDSFile::DXGIFormat::R32_UInt:
             componentType = Image::UnsignedInt;
             componentLayout = Image::R;
-            encoding = Image::Unencoded;
+            encoding = Image::Encoding::SE_Unencoded;
             break;
             
         case DDSFile::DXGIFormat::R32_SInt:
             componentType = Image::Int;
             componentLayout = Image::R;
-            encoding = Image::Unencoded;
+            encoding = Image::Encoding::SE_Unencoded;
             break;
 
         case DDSFile::DXGIFormat::R8G8_UNorm:
             componentType = Image::UnsignedByte;
             componentLayout = Image::RG;
-            encoding = Image::Linear;
+            encoding = Image::Encoding::SE_Linear;
             break;
             
         case DDSFile::DXGIFormat::R8G8_UInt:
             componentType = Image::UnsignedByte;
             componentLayout = Image::RG;
-            encoding = Image::Unencoded;
+            encoding = Image::Encoding::SE_Unencoded;
             break;
             
         case DDSFile::DXGIFormat::R8G8_SNorm:
             componentType = Image::Byte;
             componentLayout = Image::RG;
-            encoding = Image::Linear;
+            encoding = Image::Encoding::SE_Linear;
             break;
             
         case DDSFile::DXGIFormat::R8G8_SInt:
             componentType = Image::Byte;
             componentLayout = Image::RG;
-            encoding = Image::Unencoded;
+            encoding = Image::Encoding::SE_Unencoded;
             break;
             
         case DDSFile::DXGIFormat::D16_UNorm:
         case DDSFile::DXGIFormat::R16_UNorm:
             componentType = Image::UnsignedShort;
             componentLayout = Image::R;
-            encoding = Image::Linear;
+            encoding = Image::Encoding::SE_Linear;
             break;
         
         case DDSFile::DXGIFormat::R16_UInt:
             componentType = Image::UnsignedShort;
             componentLayout = Image::R;
-            encoding = Image::Unencoded;
+            encoding = Image::Encoding::SE_Unencoded;
             break;
             
         case DDSFile::DXGIFormat::R16_SNorm:
             componentType = Image::Short;
             componentLayout = Image::R;
-            encoding = Image::Linear;
+            encoding = Image::Encoding::SE_Linear;
             break;
             
         case DDSFile::DXGIFormat::R16_SInt:
             componentType = Image::Short;
             componentLayout = Image::R;
-            encoding = Image::Unencoded;
+            encoding = Image::Encoding::SE_Unencoded;
             break;
             
         case DDSFile::DXGIFormat::A8_UNorm:
         case DDSFile::DXGIFormat::R8_UNorm:
             componentType = Image::UnsignedByte;
             componentLayout = Image::R;
-            encoding = Image::Linear;
+            encoding = Image::Encoding::SE_Linear;
             break;
             
         case DDSFile::DXGIFormat::R8_UInt:
             componentType = Image::UnsignedByte;
             componentLayout = Image::R;
-            encoding = Image::Unencoded;
+            encoding = Image::Encoding::SE_Unencoded;
             break;
             
         case DDSFile::DXGIFormat::R8_SNorm:
             componentType = Image::Byte;
             componentLayout = Image::R;
-            encoding = Image::Linear;
+            encoding = Image::Encoding::SE_Linear;
             break;
             
         case DDSFile::DXGIFormat::R8_SInt:
             componentType = Image::Byte;
             componentLayout = Image::R;
-            encoding = Image::Unencoded;
+            encoding = Image::Encoding::SE_Unencoded;
             break;            
             
         case DDSFile::DXGIFormat::BC1_UNorm:
@@ -877,7 +877,7 @@ static bool LoadImageDDSFromMemory(const uint8_t* data, size_t size, Image& Imag
         case DDSFile::DXGIFormat::BC7_UNorm:
             componentType = Image::UnsignedByte;
             componentLayout = Image::RGBA;
-            encoding = Image::Linear;
+            encoding = Image::Encoding::SE_Linear;
             break;
             
         case DDSFile::DXGIFormat::BC1_UNorm_SRGB:
@@ -886,32 +886,32 @@ static bool LoadImageDDSFromMemory(const uint8_t* data, size_t size, Image& Imag
         case DDSFile::DXGIFormat::BC7_UNorm_SRGB:
             componentType = Image::UnsignedByte;
             componentLayout = Image::RGBA;
-            encoding = Image::sRGB;
+            encoding = Image::Encoding::SE_sRGB;
             break;
 
             
         case DDSFile::DXGIFormat::BC4_UNorm:
             componentType = Image::UnsignedByte;
             componentLayout = Image::R;
-            encoding = Image::Linear;
+            encoding = Image::Encoding::SE_Linear;
             break;
             
         case DDSFile::DXGIFormat::BC4_SNorm:
             componentType = Image::UnsignedByte;
             componentLayout = Image::R;
-            encoding = Image::sRGB;
+            encoding = Image::Encoding::SE_sRGB;
             break;
             
         case DDSFile::DXGIFormat::BC5_UNorm:
             componentType = Image::UnsignedByte;
             componentLayout = Image::RG;
-            encoding = Image::Linear;
+            encoding = Image::Encoding::SE_Linear;
             break;
             
         case DDSFile::DXGIFormat::BC5_SNorm:
             componentType = Image::Byte;
             componentLayout = Image::RG;
-            encoding = Image::Linear;
+            encoding = Image::Encoding::SE_Linear;
             break;
         
         case DDSFile::DXGIFormat::BC6H_UF16:
@@ -919,36 +919,36 @@ static bool LoadImageDDSFromMemory(const uint8_t* data, size_t size, Image& Imag
         case DDSFile::DXGIFormat::BC6H_SF16:
             componentType = Image::Float;
             componentLayout = Image::RGB;
-            encoding = Image::Linear;
+            encoding = Image::Encoding::SE_Linear;
             break;
             
         case DDSFile::DXGIFormat::B8G8R8X8_UNorm:
             EngineRuntimeCrash("Image buffers does not yet support padding")
             componentType = Image::UnsignedByte;
             componentLayout = Image::BGR;
-            encoding = Image::Linear;
+            encoding = Image::Encoding::SE_Linear;
             break;
             
         case DDSFile::DXGIFormat::B8G8R8X8_UNorm_SRGB:
             EngineRuntimeCrash("Image buffers does not yet support padding")
             componentType = Image::UnsignedByte;
             componentLayout = Image::BGR;
-            encoding = Image::sRGB;
+            encoding = Image::Encoding::SE_sRGB;
             break;
         
         case DDSFile::DXGIFormat::B8G8R8A8_UNorm:
             EngineRuntimeCrash("Image buffers does not support reversed layout with alpha at the end (BGRA)")
             componentType = Image::UnsignedByte;
             componentLayout = Image::BGR;
-            encoding = Image::Linear;
+            encoding = Image::Encoding::SE_Linear;
             break;
-            // return Image(width, height, Image::UnsignedByte, Image::BGR, Image::Unencoded, mip0->m_mem);
+            // return Image(width, height, Image::UnsignedByte, Image::BGR, Image::Encoding::SE_Unencoded, mip0->m_mem);
             
         case DDSFile::DXGIFormat::B8G8R8A8_UNorm_SRGB:
             EngineRuntimeCrash("Image buffers does not support reversed layout with alpha at the end (BGRA)")
             componentType = Image::UnsignedByte;
             componentLayout = Image::BGR;
-            encoding = Image::sRGB;
+            encoding = Image::Encoding::SE_sRGB;
             break;
             
         case DDSFile::DXGIFormat::Unknown:
@@ -1312,7 +1312,7 @@ static Image LoadImageEXRFromMemory(const uint8_t* data, size_t size)
         return Image(0,0,Image::UnsignedByte, Image::R);
     }
     
-    Image Result(width, height, Image::Float, Image::RGBA, Image::Linear, image);
+    Image Result(width, height, Image::Float, Image::RGBA, Image::Encoding::SE_Linear, image);
     
     free(image);
     
@@ -1351,7 +1351,7 @@ static bool LoadImageEXRFromMemory(const uint8_t* data, size_t size, Image& Imag
     AssertOrErrorCallF(width == Image.Width() && height == Image.Height(), return false, "Given Image (%ux%u) and decoded Image (%dx%d) size missmatch", Image.Width(), Image.Height(), width, height)
     AssertOrErrorCall(Image.ComponentType() == Image::Float, return false, "Given Image and decoded image type mismatch")
     AssertOrErrorCall(Image.ComponentLayout() == Image::RGBA || Image.ComponentLayout() == Image::ABGR || Image.ComponentLayout() == Image::ARGB, return false, "Given Image and decoded Image Channel type missmatch")
-    AssertOrErrorCall(Image.ComponentEncoding() == Image::Linear, return false, "Given Image and decoded image type mismatch")
+    AssertOrErrorCall(Image.ComponentEncoding() == Image::Encoding::SE_Linear, return false, "Given Image and decoded image type mismatch")
     
     memcpy(Image.Data(), image, Image.DataSize());
     
@@ -1388,7 +1388,7 @@ static Image LoadImageEXR(const std::filesystem::path& ImagePath, Image::Type Co
         return Image(0,0,Image::UnsignedByte, Image::R);
     }
     
-    Image Result(width, height, Image::Float, Image::RGBA, Image::Linear, image);
+    Image Result(width, height, Image::Float, Image::RGBA, Image::Encoding::SE_Linear, image);
     
     free(image);
     
@@ -1410,13 +1410,13 @@ static Image LoadImageSTBFromMemory(const uint8_t* data, size_t size, Image::Fil
     case Image::BMP:
         Buffer = stbi_load_from_memory(data, size, &Width, &Height, &ChannelCount, 0);
         componentType = Image::UnsignedByte;
-        encoding = Image::sRGB;
+        encoding = Image::Encoding::SE_sRGB;
         break;
         
     case Image::HDR:
         Buffer = stbi_loadf_from_memory(data, size, &Width, &Height, &ChannelCount, 0);
         componentType = Image::Float;
-        encoding = Image::Linear;
+        encoding = Image::Encoding::SE_Linear;
         break;
         
     case Image::DDS:
@@ -1457,13 +1457,13 @@ static bool LoadImageSTBFromMemory(const uint8_t* data, size_t size, Image::File
     case Image::BMP:
         Buffer = stbi_load_from_memory(data, size, &Width, &Height, &ChannelCount, 0);
         componentType = Image::UnsignedByte;
-        encoding = Image::sRGB;
+        encoding = Image::Encoding::SE_sRGB;
         break;
         
     case Image::HDR:
         Buffer = stbi_loadf_from_memory(data, size, &Width, &Height, &ChannelCount, 0);
         componentType = Image::Float;
-        encoding = Image::Linear;
+        encoding = Image::Encoding::SE_Linear;
         break;
         
     case Image::DDS:
@@ -1510,17 +1510,17 @@ static Image LoadImageSTB(const std::filesystem::path& ImagePath, Image::Type Co
     {
     case Image::UnsignedByte:
         Buffer = stbi_load(ImagePath.generic_string().c_str(), &Width, &Height, &ChannelCount, 0);
-        encoding = Image::sRGB;
+        encoding = Image::Encoding::SE_sRGB;
         break;
         
     case Image::UnsignedShort:
         Buffer = stbi_load_16(ImagePath.generic_string().c_str(), &Width, &Height, &ChannelCount, 0);
-        encoding = Image::sRGB;
+        encoding = Image::Encoding::SE_sRGB;
         break;
         
     case Image::Float:
         Buffer = stbi_loadf(ImagePath.generic_string().c_str(), &Width, &Height, &ChannelCount, 0);
-        encoding = Image::Linear;
+        encoding = Image::Encoding::SE_Linear;
         break;
 
     case Image::Byte:

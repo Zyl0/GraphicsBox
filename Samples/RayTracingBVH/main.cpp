@@ -197,9 +197,9 @@ public:
         
         m_SamplePipeline.emplace(PipelineFromFile("Draw example triangle", Pipeline::VERTEX_SHADER | Pipeline::FRAGMENT_SHADER, "MeshToFrame.glsl"));
         
-        m_WriteImage.emplace(Width, Height, Image::UnsignedByte, Image::RGB, Image::sRGB, nullptr);
-        m_ColorBufferImage.emplace(Width, Height, Image::Float, Image::RGB, Image::Linear, nullptr);
-        m_DepthBufferImage.emplace(Width, Height, Image::Float, Image::R, Image::Linear, nullptr);
+        m_WriteImage.emplace(Width, Height, Image::UnsignedByte, Image::RGB, SE_sRGB, nullptr);
+        m_ColorBufferImage.emplace(Width, Height, Image::Float, Image::RGB, SE_Linear, nullptr);
+        m_DepthBufferImage.emplace(Width, Height, Image::Float, Image::R, SE_Linear, nullptr);
     }
 
     void Tick(double deltaTime) override
@@ -225,9 +225,9 @@ public:
             m_WriteImage.reset();
             m_ColorBufferImage.reset();
             m_DepthBufferImage.reset();
-            m_WriteImage.emplace(Width, Height, Image::UnsignedByte, Image::RGB, Image::sRGB, nullptr);
-            m_ColorBufferImage.emplace(Width, Height, Image::Float, Image::RGB, Image::Linear, nullptr);
-            m_DepthBufferImage.emplace(Width, Height, Image::Float, Image::R, Image::Linear, nullptr);
+            m_WriteImage.emplace(Width, Height, Image::UnsignedByte, Image::RGB, SE_sRGB, nullptr);
+            m_ColorBufferImage.emplace(Width, Height, Image::Float, Image::RGB, SE_Linear, nullptr);
+            m_DepthBufferImage.emplace(Width, Height, Image::Float, Image::R, SE_Linear, nullptr);
         }
         
         UpdateCamera(*Window, deltaTime, m_ViewportCamera);

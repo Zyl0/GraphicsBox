@@ -63,8 +63,8 @@ public:
     void Initialize() override
     {        
         std::filesystem::path SrcImage = "lenna.png";
-        m_SrcGamut = ColorState::CS_Rec709;
-        m_SrcEncoding = Image::Linear;
+        m_SrcGamut = CS_Rec709;
+        m_SrcEncoding = SE_Linear;
 
         std::filesystem::path SrcAbsImage;
         AssertOrError(GetAbsoluteFilePath(SrcImage, SrcAbsImage), "No such file or directory")
@@ -83,7 +83,7 @@ public:
             uint32_t ImageComponentCount = m_WorkingImage->ComponentCount(), width = m_WorkingImage->Width(), height = m_WorkingImage->Height();
             switch (m_SrcEncoding)
             {
-            case Image::Linear:
+            case SE_Linear:
                 DecodeLuminance = 250;
                 DecodedPaperwhiteLuminance = 250;
                 for (uint32_t y = 0; y < height; y++)
@@ -97,12 +97,12 @@ public:
                 }
                 break;
                 
-            case Image::Unencoded:
+            case SE_Unencoded:
                 DecodeLuminance = 1;
                 DecodedPaperwhiteLuminance = 1;
                 break;
             
-            case Image::sRGB:
+            case SE_sRGB:
                 DecodeLuminance = 250;
                 DecodedPaperwhiteLuminance = 250;
                 for (uint32_t y = 0; y < height; y++)
@@ -116,7 +116,7 @@ public:
                 }
                 break;
             
-            case Image::PQ:
+            case SE_PQ:
                 DecodeLuminance = 100000.f;
                 DecodedPaperwhiteLuminance = 100.f;
                 for (uint32_t y = 0; y < height; y++)
@@ -130,7 +130,7 @@ public:
                 }
                 break;
             
-            case Image::LogC:
+            case SE_ArriLogC:
                 // TODO DecodeLuminance, DecodedPaperwhiteLuminance
                 EngineLoggerWarn("Unimplemented peak signal luminance");
                 for (uint32_t y = 0; y < height; y++)
@@ -158,26 +158,26 @@ public:
 
             Matrix3f RGBToXYZ, XYZToRec709RGB;
 
-            if (m_SrcGamut != ColorState::CS_Rec709)
+            if (m_SrcGamut != CS_Rec709)
             {
                 XYZToRec709RGB = Rec709::FromXYZ();
                 
                 switch (m_SrcGamut)
                 {
-                case ColorState::CS_DciP3D65:
+                case CS_DciP3D65:
                     RGBToXYZ = DciP3D65::ToXYZ();
                     break;
                 
-                case ColorState::CS_Rec2020:
+                case CS_Rec2020:
                     RGBToXYZ = Rec2020::ToXYZ();
                     break;
                 
-                case ColorState::CS_ArriLogC:
+                case CS_ArriLogC:
                     RGBToXYZ = ArriLogC::CSArriLogCToCSXYZMat;
                     break;
                 
-                case ColorState::CS_Rec709:
-                case ColorState::CS_Count:
+                case CS_Rec709:
+                case CS_Count:
                 SWITCH_ENUM_DEFAULT_AS_OUT_OF_RANGE("Unsupported gamut")
                 }
             }
@@ -190,7 +190,7 @@ public:
                 sample.y /= DecodedPaperwhiteLuminance;
                 sample.z /= DecodedPaperwhiteLuminance;
 
-                if (m_SrcGamut != ColorState::CS_Rec709)
+                if (m_SrcGamut != CS_Rec709)
                 {
                     sample.xyz() = XYZToRec709RGB * (RGBToXYZ * sample.xyz());
                 }
@@ -217,25 +217,25 @@ public:
             
             switch (m_SrcGamut)
             {
-            case ColorState::CS_Rec709:
+            case CS_Rec709:
                 RGBToXYZ = Rec709::ToXYZ();
                 break;
                 
-            case ColorState::CS_DciP3D65:
+            case CS_DciP3D65:
                 RGBToXYZ = DciP3D65::ToXYZ();
                 break;
                 
-            case ColorState::CS_Rec2020:
+            case CS_Rec2020:
                 RGBToXYZ = Rec2020::ToXYZ();
                 break;
                 
-            case ColorState::CS_ArriLogC:
+            case CS_ArriLogC:
                 RGBToXYZ = ArriLogC::CSArriLogCToCSXYZMat;
                 break;
                 
-            case ColorState::CS_Count:
-                SWITCH_ENUM_DEFAULT_AS_OUT_OF_RANGE("Unsupported gamut")
-                }
+            case CS_Count:
+            SWITCH_ENUM_DEFAULT_AS_OUT_OF_RANGE("Unsupported gamut")
+            }
 
             ImageBuffer<Vector4f> WorkingBuffer(m_WorkingImage.value());
             uint32_t width = m_WorkingImage->Width(), height = m_WorkingImage->Height();
@@ -320,27 +320,27 @@ public:
             
             switch (m_SrcGamut)
             {
-            case ColorState::CS_Rec709:
+            case CS_Rec709:
                 RGBToXYZ = Rec709::ToXYZ();
                 WhitePoint = Rec709::WhitePoint();
                 break;
                 
-            case ColorState::CS_DciP3D65:
+            case CS_DciP3D65:
                 RGBToXYZ = DciP3D65::ToXYZ();
                 WhitePoint = DciP3D65::WhitePoint();
                 break;
                 
-            case ColorState::CS_Rec2020:
+            case CS_Rec2020:
                 RGBToXYZ = Rec2020::ToXYZ();
                 WhitePoint = Rec2020::WhitePoint();
                 break;
                 
-            case ColorState::CS_ArriLogC:
+            case CS_ArriLogC:
                 WhitePoint = Rec709::WhitePoint(); // TODO fully support the color space from its properties, for now assumes same as sRGB
                 RGBToXYZ = ArriLogC::CSArriLogCToCSXYZMat;
                 break;
                 
-            case ColorState::CS_Count:
+            case CS_Count:
             SWITCH_ENUM_DEFAULT_AS_OUT_OF_RANGE("Unsupported gamut")
             }
             
@@ -503,8 +503,8 @@ public:
     }
     
 private:
-    ColorState::EColorSpace m_SrcGamut;
-    Image::Encoding m_SrcEncoding;
+    EColorSpace m_SrcGamut;
+    ESignalEncodingType m_SrcEncoding;
     std::optional<Image> m_WorkingImage;
     std::optional<Texture2D> m_DisplayTexture;
     std::optional<FrameBuffer> m_DisplayFrameBuffer;

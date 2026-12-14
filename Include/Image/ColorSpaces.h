@@ -5,71 +5,52 @@
 #include "Shared/Annotations.h"
 #include "Math/RMath.h"
 
-struct ColorState
+enum EColorSpace : uint8_t
 {
-    enum EColorSpace : uint8_t
-    {
-        CS_Rec709 = 0,
+    CS_Rec709 = 0,
 
-        // DCI-P3 with white point at D65
-        CS_DciP3D65,
-        
-        CS_Rec2020,
+    // DCI-P3 with white point at D65
+    CS_DciP3D65,
+    
+    CS_Rec2020,
 
-        // Alexa wide gamut
-        CS_ArriLogC,
+    // Alexa wide gamut
+    CS_ArriLogC,
+    
+    CS_XYZ,
+    
+    CS_xyY,
+    
+    // TODO
+    // CS_YUV,
+    // CS_YCbCr_Rec709,
 
-        CS_Count
-    } ColorSpace;
-
-    enum EGammaType : uint8_t
-    {
-        // Signal that requires OETF before being processed
-        G_LightSignal = 0,
-
-        // Linear Data
-        G_Linear,
-
-        // LogC
-        G_ArriLogC,
-
-        // Gamma (pow (1 / GammaValue)
-        G_sRGB,
-
-        // PQ curve
-        G_PQ,
-
-        G_Count
-    } GammaCurve;
-
-    float m_GammaValue = 2.2f;
-    float m_PaperWhite = 300.0f;
-
-    // G_sRGB parameters
-    float sRGBInvGamma() const
-    {
-        return 1 / m_GammaValue;
-    }
-    float sRGBGamma() const
-    {
-        return m_GammaValue;
-    }
-
-    float PaperWhite() const
-    {
-        return m_PaperWhite;
-    }
-    float PQLuminance() const
-    {
-        // max value on ST2084 curve
-        const float ST2084_MAX = 10000.0;
-        
-        return m_PaperWhite / ST2084_MAX;
-    }
+    CS_Count
 };
 
-extern const char* ColorSpacesNames[ColorState::CS_Count];
-extern const char* GammaTypesNames[ColorState::G_Count];
+enum ESignalEncodingType : uint8_t
+{
+    // Raw Data (like linear but not normalized)
+    SE_Unencoded = 0, 
+    
+    // Linear Data
+    SE_Linear,
+
+    // LogC
+    SE_ArriLogC,
+
+    // sRGB monitor encoding
+    SE_sRGB,
+
+    // PQ curve
+    SE_PQ,
+    
+    // TODO
+    // G_BT1886,
+    // G_Gamma_2_6,
+
+    SE_Count
+};
 
 Math::Matrix3f CalculateRGBtoXYZMatrix( Math::Vector2f chromaRed, Math::Vector2f chromaGreen, Math::Vector2f chromaBlue, Math::Vector2f chromaWhite = /*D65*/ Math::Vector2f( 0.31270f, 0.32900f ), float YLuma = 1.0 );
 

@@ -1,20 +1,5 @@
 #include "ColorSpaces.h"
 
-const char* ColorSpacesNames[ColorState::CS_Count] = {
-    "Rec709",
-    "DciP3D65",
-    "Rec2020",
-    "ArriLogC"
-};
-
-const char* GammaTypesNames[ColorState::G_Count] = {
-    "LightSignal",
-    "Linear",
-    "ArriLogC",
-    "sRGB",
-    "PQ"
-};
-
 Math::Matrix3f CalculateRGBtoXYZMatrix(Math::Vector2f chromaRed, Math::Vector2f chromaGreen, Math::Vector2f chromaBlue, Math::Vector2f chromaWhite, float YLuma)
 {
     Math::Vector3f X_r = xyY::ToXYZ(chromaRed, YLuma);

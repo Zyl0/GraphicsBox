@@ -4,6 +4,7 @@
 #include <filesystem>
 #include <utility>
 
+#include "ColorSpaces.h"
 #include "Math/Vector.h"
 
 struct Image
@@ -31,23 +32,8 @@ struct Image
         ABGR
     };
     
-    enum Encoding : uint8_t
-    {
-        // Normalized Data
-        Linear = 0,
-        
-        // sRGB encoded Data
-        sRGB,
-        
-        // PQ encoded Data
-        PQ,
-        
-        // LogC encoded Data
-        LogC,
-        
-        // Raw Data (like linear but not normalized)
-        Unencoded
-    };
+    using Encoding = ESignalEncodingType;
+    using ColorSpace = EColorSpace;
     
     static uint32_t ChannelSize(Type ComponentType);
     static uint32_t ComponentCount(Layout ComponentLayout);
@@ -69,7 +55,7 @@ struct Image
     };
 
     Image();
-    Image(uint32_t Width, uint32_t Height, Type ComponentType, Layout ComponentLayout, Encoding ComponentEncoding = Linear, const void* Data = nullptr, bool UseMip = false);
+    Image(uint32_t Width, uint32_t Height, Type ComponentType, Layout ComponentLayout, Encoding ComponentEncoding = SE_Linear, const void* Data = nullptr, bool UseMip = false);
     ~Image();
 
     Image(const Image& Other);

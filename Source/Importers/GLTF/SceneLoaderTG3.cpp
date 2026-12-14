@@ -599,17 +599,17 @@ namespace GLTF
                 for (const auto& mat : scene.materials)
                 {
                     if (mat.normalTexture != UINT64_MAX)
-                        scene.textures[mat.normalTexture].SetComponentEncoding(Image::Linear);
+                        scene.textures[mat.normalTexture].SetComponentEncoding(Image::Encoding::SE_Linear);
                     if (mat.metallicRoughnessTexture != UINT64_MAX)
-                        scene.textures[mat.metallicRoughnessTexture].SetComponentEncoding(Image::Linear);
+                        scene.textures[mat.metallicRoughnessTexture].SetComponentEncoding(Image::Encoding::SE_Linear);
                     if (mat.occlusionTexture != UINT64_MAX)
-                        scene.textures[mat.occlusionTexture].SetComponentEncoding(Image::Linear);
+                        scene.textures[mat.occlusionTexture].SetComponentEncoding(Image::Encoding::SE_Linear);
                     if (mat.thicknessTexture != UINT64_MAX)
-                        scene.textures[mat.thicknessTexture].SetComponentEncoding(Image::Linear);
+                        scene.textures[mat.thicknessTexture].SetComponentEncoding(Image::Encoding::SE_Linear);
                     if (mat.specularTexture != UINT64_MAX)
-                        scene.textures[mat.specularTexture].SetComponentEncoding(Image::Linear);
+                        scene.textures[mat.specularTexture].SetComponentEncoding(Image::Encoding::SE_Linear);
                     if (mat.transmissionTexture != UINT64_MAX)
-                        scene.textures[mat.transmissionTexture].SetComponentEncoding(Image::Linear);
+                        scene.textures[mat.transmissionTexture].SetComponentEncoding(Image::Encoding::SE_Linear);
                 }
             }
         }
@@ -1240,17 +1240,17 @@ namespace GLTF
                 for (const auto& mat : scene.materials)
                 {
                     if (mat.normalTexture != UINT64_MAX)
-                        scene.textures[mat.normalTexture].SetComponentEncoding(Image::Linear);
+                        scene.textures[mat.normalTexture].SetComponentEncoding(Image::Encoding::SE_Linear);
                     if (mat.metallicRoughnessTexture != UINT64_MAX)
-                        scene.textures[mat.metallicRoughnessTexture].SetComponentEncoding(Image::Linear);
+                        scene.textures[mat.metallicRoughnessTexture].SetComponentEncoding(Image::Encoding::SE_Linear);
                     if (mat.occlusionTexture != UINT64_MAX)
-                        scene.textures[mat.occlusionTexture].SetComponentEncoding(Image::Linear);
+                        scene.textures[mat.occlusionTexture].SetComponentEncoding(Image::Encoding::SE_Linear);
                     if (mat.thicknessTexture != UINT64_MAX)
-                        scene.textures[mat.thicknessTexture].SetComponentEncoding(Image::Linear);
+                        scene.textures[mat.thicknessTexture].SetComponentEncoding(Image::Encoding::SE_Linear);
                     if (mat.specularTexture != UINT64_MAX)
-                        scene.textures[mat.specularTexture].SetComponentEncoding(Image::Linear);
+                        scene.textures[mat.specularTexture].SetComponentEncoding(Image::Encoding::SE_Linear);
                     if (mat.transmissionTexture != UINT64_MAX)
-                        scene.textures[mat.transmissionTexture].SetComponentEncoding(Image::Linear);
+                        scene.textures[mat.transmissionTexture].SetComponentEncoding(Image::Encoding::SE_Linear);
                 }
                 */
             }
