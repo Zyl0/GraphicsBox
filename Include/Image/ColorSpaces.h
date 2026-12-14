@@ -55,6 +55,14 @@ enum ESignalEncodingType : uint8_t
 
 Math::Matrix3f CalculateRGBtoXYZMatrix( Math::Vector2f chromaRed, Math::Vector2f chromaGreen, Math::Vector2f chromaBlue, Math::Vector2f chromaWhite = /*D65*/ Math::Vector2f( 0.31270f, 0.32900f ), float YLuma = 1.0 );
 
+enum EChromaticAdaptationMethod : uint8_t
+{
+    CAM_XYZScaling = 0,
+    CAM_VonKries,
+    CAM_Bardford
+};
+Math::Matrix3f CalculateWhitePointChangeMatrix( Math::Vector2f chromaWhiteSrc, Math::Vector2f chromaWhiteDst, EChromaticAdaptationMethod method = CAM_Bardford;);
+
 namespace RGB
 {    
     INLINE float RGBToLuminance(const Math::Vector3f& linearRGB, const Math::Matrix3f& RGBToXYZ)
@@ -67,8 +75,6 @@ namespace RGB
     {
         return Math::Vector3f(RGBToXYZ(1, 0), RGBToXYZ(1, 1), RGBToXYZ(1, 2));
     }
-    
-    
 }
 
 namespace XYZ
@@ -417,8 +423,10 @@ namespace Spectral
     constexpr size_t WavelenghMax = 830;
     constexpr size_t WavelenghSampleStep = 1;
     constexpr size_t CIE_SecondObserverSampleCount = ((WavelenghMax + 1) - WavelenghMin) / WavelenghSampleStep; 
+
+    // CIE Second observer from WavelenghMin (360nm) to WavelenghMax (830nm, included) with a sampling step of WavelenghSampleStep (1nm)
     extern const std::array<Math::Vector3f, CIE_SecondObserverSampleCount> CIE_SecondObserver;
 
-    // Given a wavelength λ in nanometers, return XYZ color
+    // Given a wavelength, return XYZ color
     Math::Vector3f WavelengthToXYZ(float wavelength);
 }

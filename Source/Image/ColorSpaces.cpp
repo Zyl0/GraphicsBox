@@ -26,6 +26,78 @@ Math::Matrix3f CalculateRGBtoXYZMatrix(Math::Vector2f chromaRed, Math::Vector2f 
     return RGBtoXYZ;
 }
 
+static Math::Matrix3f VonKriesMatrix = Math::Matrix3f
+(
+    0.40024f,   0.70760f,   -0.08081f,
+    -0.22630f,  1.16532f,   0.04570f,
+    0,          0,          0.91822f
+);
+
+static Math::Matrix3f VonKriesInverseMatrix = Math::Matrix3f
+(
+    1.85993f,   -1.12381f,  0.219897f,
+    0.36119f,   0.63881f,   -0.00006f,
+    0,          0,          1.08906f
+);
+
+static Math::Matrix3f BardfordMatrix = Math::Matrix3f
+(
+    0.8951f,    0.2664f,    -0.1614f,
+    -0.7502f,   1.7135f,    0.0367f,
+    0.0389f,    -0.0685f,   1.0296f
+);
+
+static Math::Matrix3f BardfordInverseMatrix = Math::Matrix3f
+(
+    0.98699f,   -0.14705f,  0.15996f,
+    0.43230f,   0.51836f,   0.04929f,
+    -0.00852f,  0.04004f,   0.96848f
+);
+
+Math::Matrix3f CalculateWhitePointChangeMatrix(Math::Vector2f chromaWhiteSrc, Math::Vector2f chromaWhiteDst, EChromaticAdaptationMethod method)
+{    
+    const Math::Vector3f src_XYZ = xyY::ToXYZ(Math::Vector3f(chromaWhiteSrc.x, chromaWhiteSrc.y, 1.f));
+    const Math::Vector3f dst_XYZ = xyY::ToXYZ(Math::Vector3f(chromaWhiteDst.x, chromaWhiteDst.y, 1.f));
+    
+    switch (method)
+    {
+    case CAM_XYZScaling:
+        {
+            return Math::Matrix3f(
+                dst_XYZ.x / src_XYZ.x, 0., 0.,
+                0., dst_XYZ.y / src_XYZ.y, 0.,
+                0., 0., dst_XYZ.z / src_XYZ.z
+            );
+        }
+        
+    case CAM_VonKries:
+        {
+            const Math::Vector3f src_coneResp = VonKriesMatrix * src_XYZ;
+            const Math::Vector3f des_coneResp = VonKriesMatrix * dst_XYZ;
+            
+            return VonKriesMatrix * Math::Matrix3f(
+                des_coneResp.x / src_coneResp.x, 0., 0.,
+                0., des_coneResp.y / src_coneResp.y, 0.,
+                0., 0., des_coneResp.z / src_coneResp.z
+            ) * VonKriesInverseMatrix;
+        }
+        
+    case CAM_Bardford: 
+        {
+            const Math::Vector3f src_coneResp = BardfordMatrix * src_XYZ;
+            const Math::Vector3f des_coneResp = BardfordMatrix * dst_XYZ;
+            
+            return BardfordMatrix * Math::Matrix3f(
+                des_coneResp.x / src_coneResp.x, 0., 0.,
+                0., des_coneResp.y / src_coneResp.y, 0.,
+                0., 0., des_coneResp.z / src_coneResp.z
+            ) * BardfordInverseMatrix;
+        }
+        
+    SWITCH_ENUM_DEFAULT_AS_OUT_OF_RANGE("Unsupported Chromatic Adaptation Method")
+    }
+}
+
 float PQ::OETF(float linear)
 {
     // Constants from SMPTE ST 2084-2014
