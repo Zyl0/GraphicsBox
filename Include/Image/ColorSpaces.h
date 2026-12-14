@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <array>
 
 #include "Shared/Annotations.h"
 #include "Math/RMath.h"
@@ -412,6 +413,12 @@ namespace ArriLogC
 
 namespace Spectral
 {
+    constexpr size_t WavelenghMin = 360;
+    constexpr size_t WavelenghMax = 830;
+    constexpr size_t WavelenghSampleStep = 1;
+    constexpr size_t CIE_SecondObserverSampleCount = ((WavelenghMax + 1) - WavelenghMin) / WavelenghSampleStep; 
+    extern const std::array<Math::Vector3f, CIE_SecondObserverSampleCount> CIE_SecondObserver;
+
     // Given a wavelength λ in nanometers, return XYZ color
     Math::Vector3f WavelengthToXYZ(float wavelength);
 }
