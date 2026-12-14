@@ -1,5 +1,5 @@
-﻿#ifndef INCLUDE_GUARD_GLTF_GGX
-#define INCLUDE_GUARD_GLTF_GGX
+﻿#ifndef INCLUDE_GUARD_GLSL_GLTF
+#define INCLUDE_GUARD_GLSL_GLTF
 
 #define GLTF_Mat_None                  (0)
 #define GLTF_Mat_TwoSided              (1 << 0)
@@ -52,4 +52,4 @@ bool HasTexture(uvec2 texIndex)
 {
     return any(notEqual(texIndex, uvec2(GLTF_UINT_MAX)));
 }
-#endif // INCLUDE_GUARD_GLTF_GGX
+#endif // INCLUDE_GUARD_GLSL_GLTF

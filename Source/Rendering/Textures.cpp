@@ -1,5 +1,4 @@
 ﻿#include "Textures.h"
-#include "Textures.h"
 
 #include <array>
 
