@@ -61,7 +61,7 @@ enum EChromaticAdaptationMethod : uint8_t
     CAM_VonKries,
     CAM_Bardford
 };
-Math::Matrix3f CalculateWhitePointChangeMatrix( Math::Vector2f chromaWhiteSrc, Math::Vector2f chromaWhiteDst, EChromaticAdaptationMethod method = CAM_Bardford;);
+Math::Matrix3f CalculateWhitePointChangeMatrix( Math::Vector2f chromaWhiteSrc, Math::Vector2f chromaWhiteDst, EChromaticAdaptationMethod method = CAM_Bardford );
 
 namespace RGB
 {    
