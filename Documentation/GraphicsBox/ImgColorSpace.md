@@ -137,7 +137,7 @@ namespace SomeSignalEncoding
     float OETF(float linear);
     float OETF(float linear, /*Parameters*/ ...); // if existing
     float EOTF(float PQ);
-    float EOTF(float PQ);
+    float EOTF(float PQ, /*Parameters*/ ...); // if existing
     
     double OETF(double linear);
     double OETF(double linear, /*Parameters*/ ...); // if existing
