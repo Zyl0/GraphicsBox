@@ -32,6 +32,10 @@ SampleScencesRepos = {
         url = "https://github.com/KhronosGroup/glTF-Sample-Assets.git"
     },
     {
+        name = "glTF-research-scenes",
+        url = "https://github.com/ErfanMo77/gltf-research-scenes.git"
+    },
+    {
         name = "RTXDI-Assets",
         url = "https://github.com/NVIDIA-RTX/RTXDI-Assets.git"
     },
@@ -222,14 +226,17 @@ solution "GraphicsBox"
     
         filter { "system:windows" , "configurations:Debug" }
             runtime "Debug"
+            symbols ("Full")
 
         filter { "system:windows" , "configurations:Development" }
-            runtime "Debug"
+            runtime "Release"
             buildoptions { "/O2 /Oi " }
+            symbols ("On")
 
         filter { "system:windows" , "configurations:Release" }
             runtime "Release"
             buildoptions { "/O2 /Oi /openmp:experimental" }
+            symbols ("Off")
             -- ADD to not generate debugging symbols
 
         filter { "system:windows" , "action:vs*" }
