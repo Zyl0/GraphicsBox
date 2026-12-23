@@ -6,6 +6,7 @@
 // Modules
 
 #include <random>
+#include <thread>
 
 #include "Math/RMath.h"
 #include "Camera/FlyCamera.h"
@@ -100,6 +101,10 @@ public:
         m_PathTracerParameters = {};
         m_ShadingParameters = {};
         m_RTDebugParameters = {};
+        m_IsCapturing = false;
+        m_PendingResize = false;
+        m_CapturePreviewRefreshCounter = 0.0f;
+        m_CaptureJobSemaphore = true;
 
         // Load scene data
         {
@@ -200,6 +205,8 @@ public:
         m_WriteImage.emplace(Width, Height, Image::UnsignedByte, Image::RGB, SE_sRGB, nullptr);
         m_ColorBufferImage.emplace(Width, Height, Image::Float, Image::RGB, SE_Linear, nullptr);
         m_DepthBufferImage.emplace(Width, Height, Image::Float, Image::R, SE_Linear, nullptr);
+        m_CapturePreviewTexture.emplace(*m_ColorBufferImage, false);
+        m_CapturePreviewFrameBuffer.emplace(FrameBuffer::Attachment(*m_CapturePreviewTexture, FrameBuffer::ClearColor(0.0f, 0.0f, 0.0f, 1.0f)));
     }
 
     void Tick(double deltaTime) override
@@ -220,99 +227,138 @@ public:
         uint32_t Width, Height;
         if (Window->GetFrameBufferSize(Width, Height))
         {
-            m_ViewportCamera.SetProjection(Width, Height, Radians(m_FOV), m_ZNear, m_ZFar);
-            m_ViewportCamera.SetProjection(Width, Height, Radians(m_FOV), m_ZNear, m_ZFar);
-            m_WriteImage.reset();
-            m_ColorBufferImage.reset();
-            m_DepthBufferImage.reset();
-            m_WriteImage.emplace(Width, Height, Image::UnsignedByte, Image::RGB, SE_sRGB, nullptr);
-            m_ColorBufferImage.emplace(Width, Height, Image::Float, Image::RGB, SE_Linear, nullptr);
-            m_DepthBufferImage.emplace(Width, Height, Image::Float, Image::R, SE_Linear, nullptr);
+            m_PendingResize = true;
         }
         
-        UpdateCamera(*Window, deltaTime, m_ViewportCamera);
-        if (!m_DebugFreezeRTCamera)
+        if (!m_IsCapturing)
         {
-            m_RayTracingCamera = m_ViewportCamera;
+            if (m_PendingResize)
+            {
+                m_ViewportCamera.SetProjection(Width, Height, Radians(m_FOV), m_ZNear, m_ZFar);
+                m_ViewportCamera.SetProjection(Width, Height, Radians(m_FOV), m_ZNear, m_ZFar);
+                m_WriteImage.reset();
+                m_ColorBufferImage.reset();
+                m_DepthBufferImage.reset();
+                m_WriteImage.emplace(Width, Height, Image::UnsignedByte, Image::RGB, SE_sRGB, nullptr);
+                m_ColorBufferImage.emplace(Width, Height, Image::Float, Image::RGB, SE_Linear, nullptr);
+                m_DepthBufferImage.emplace(Width, Height, Image::Float, Image::R, SE_Linear, nullptr);
+                m_CapturePreviewTexture->Data(*m_ColorBufferImage, false);
+                m_CapturePreviewFrameBuffer->Resize(Width, Height);
+                m_PendingResize = false;
+            }
+            
+            UpdateCamera(*Window, deltaTime, m_ViewportCamera);
+            if (!m_DebugFreezeRTCamera)
+            {
+                m_RayTracingCamera = m_ViewportCamera;
+            }
+            
+            glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+            
+            Bind(*m_SamplePipeline);
+            
+            SetUniform(*m_SamplePipeline, "ViewProjection", m_ViewportCamera.Projection() * m_ViewportCamera.View());
+            
+            SetUniform(*m_SamplePipeline, "lightColor", m_ShadingParameters.SunLightColor * m_ShadingParameters.SunLightIntensity);
+            SetUniform(*m_SamplePipeline, "lightDirection", m_ShadingParameters.SunLightDirection);
+            SetUniform(*m_SamplePipeline, "ambientColor",m_ShadingParameters.AmbientColor * m_ShadingParameters.AmbientIntensity);
+            SetUniform(*m_SamplePipeline, "cameraPosition", m_ViewportCamera.GetWorldPosition());
+            
+            for (const auto & instance : m_Scene->instances)
+            {            
+                const MeshObject& Mesh = m_MeshObjects[instance.mesh];
+                Bind(Mesh.GetVAO());
+                
+                const Mesh::VertexGroup& Group = Mesh.GetGroups()[instance.vertexGroup];
+                const Scene::Transform& Transform = m_Scene->transforms[instance.transform];
+                const GLTF::Material& Material = m_Scene->materials[instance.material];
+                
+                // Transform
+                switch (Transform.Type)
+                {
+                case Scene::Transform::Properties:
+                    {
+                        Math::Transform4f TransformMatrix = Transform.Value.asProperties.GetTransform();
+                
+                        // if (UseFrustumCulling && !Rendering::frustumCullingTest(Resources.GetMainCameraData().Camera_WorldToProj(), TransformMatrix, Group.BoundsMin, Group.BoundsMax)) continue;
+                
+                        SetUniform(*m_SamplePipeline, "Model", TransformMatrix);
+                    }
+                    break;
+                    
+                case Scene::Transform::Matrix:
+                    {
+                        // if (UseFrustumCulling && !Rendering::frustumCullingTest(Resources.GetMainCameraData().Camera_WorldToProj(), Transform.Value.asMatrix, Group.BoundsMin, Group.BoundsMax)) continue;
+                
+                        SetUniform(*m_SamplePipeline, "Model", Transform.Value.asMatrix);
+                    }
+                    break;
+                    
+                SWITCH_ENUM_DEFAULT_AS_OUT_OF_RANGE("Unsupported transform type")
+                }
+                
+                // Material
+                SetUniform(*m_SamplePipeline, "BaseColor", Material.color.xyz());
+                SetUniform(*m_SamplePipeline, "Emissive", Material.emissive.xyz());
+                SetUniform(*m_SamplePipeline, "Roughness", Material.roughness);
+                SetUniform(*m_SamplePipeline, "Metalness", Material.metallic);
+                if (Material.colorTexture != UINT64_MAX)                SetUniform(*m_SamplePipeline, "texColor", 4, m_Textures[Material.colorTexture], *m_MaterialSampler);
+                if (Material.normalTexture != UINT64_MAX)               SetUniform(*m_SamplePipeline, "texNormal", 5, m_Textures[Material.normalTexture], *m_MaterialSampler);
+                if (Material.metallicRoughnessTexture != UINT64_MAX)    SetUniform(*m_SamplePipeline, "texMR", 6, m_Textures[Material.metallicRoughnessTexture], *m_MaterialSampler);
+                if (Material.occlusionTexture != UINT64_MAX)            SetUniform(*m_SamplePipeline, "texAO", 7, m_Textures[Material.occlusionTexture], *m_MaterialSampler);
+                SetUniform(*m_SamplePipeline, "UseColorTexture", Material.colorTexture != UINT64_MAX);
+                SetUniform(*m_SamplePipeline, "UseNormalTexture", Material.normalTexture != UINT64_MAX);
+                SetUniform(*m_SamplePipeline, "UseMRTexture", Material.metallicRoughnessTexture != UINT64_MAX);
+                SetUniform(*m_SamplePipeline, "UseAOTexture", Material.occlusionTexture != UINT64_MAX);
+                
+                
+                if (Mesh.GetIndexBuffer().has_value())
+                {
+                    const IndexBuffer& indexBuffer = Mesh.GetIndexBuffer().value();
+                    Bind(indexBuffer);
+                
+                    glDrawElements(ToGLGeometryType(Mesh.GetVertexType()), Group.VertexCount, ToGLIndexType(indexBuffer.GetIndexType()), (void*)(Group.FirstVertex * ToGLIndexSize(indexBuffer.GetIndexType())));
+                
+                    UnBind(indexBuffer);
+                }
+                else
+                {
+                    glDrawArrays(ToGLGeometryType(Mesh.GetVertexType()), Group.FirstVertex, Group.VertexCount);
+                }
+                
+                UnBind(Mesh.GetVAO());
+            }
+            
+            UnBind(*m_SamplePipeline);
         }
         
-        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-        
-        Bind(*m_SamplePipeline);
-        
-        SetUniform(*m_SamplePipeline, "ViewProjection", m_ViewportCamera.Projection() * m_ViewportCamera.View());
-        
-        SetUniform(*m_SamplePipeline, "lightColor", m_ShadingParameters.SunLightColor * m_ShadingParameters.SunLightIntensity);
-        SetUniform(*m_SamplePipeline, "lightDirection", m_ShadingParameters.SunLightDirection);
-        SetUniform(*m_SamplePipeline, "ambientColor",m_ShadingParameters.AmbientColor * m_ShadingParameters.AmbientIntensity);
-        SetUniform(*m_SamplePipeline, "cameraPosition", m_ViewportCamera.GetWorldPosition());
-        
-        for (const auto & instance : m_Scene->instances)
-        {            
-            const MeshObject& Mesh = m_MeshObjects[instance.mesh];
-            Bind(Mesh.GetVAO());
-            
-            const Mesh::VertexGroup& Group = Mesh.GetGroups()[instance.vertexGroup];
-            const Scene::Transform& Transform = m_Scene->transforms[instance.transform];
-            const GLTF::Material& Material = m_Scene->materials[instance.material];
-            
-            // Transform
-            switch (Transform.Type)
+        if (m_IsCapturing)
+        {
+            static constexpr float PreviewRefreshTime = 1.0f / 1000.0f;
+            m_CapturePreviewRefreshCounter += deltaTime;
+            if (m_CapturePreviewRefreshCounter >= PreviewRefreshTime)
             {
-            case Scene::Transform::Properties:
-                {
-                    Math::Transform4f TransformMatrix = Transform.Value.asProperties.GetTransform();
-            
-                    // if (UseFrustumCulling && !Rendering::frustumCullingTest(Resources.GetMainCameraData().Camera_WorldToProj(), TransformMatrix, Group.BoundsMin, Group.BoundsMax)) continue;
-            
-                    SetUniform(*m_SamplePipeline, "Model", TransformMatrix);
-                }
-                break;
+                m_CapturePreviewTexture->Data(*m_ColorBufferImage);
+                m_CapturePreviewRefreshCounter -= PreviewRefreshTime;
                 
-            case Scene::Transform::Matrix:
+                // Release capture mode when the job is finished
+                if (m_CaptureJobSemaphore.load())
                 {
-                    // if (UseFrustumCulling && !Rendering::frustumCullingTest(Resources.GetMainCameraData().Camera_WorldToProj(), Transform.Value.asMatrix, Group.BoundsMin, Group.BoundsMax)) continue;
-            
-                    SetUniform(*m_SamplePipeline, "Model", Transform.Value.asMatrix);
+                    m_CaptureJob->join();
+                    m_IsCapturing = false;
                 }
-                break;
-                
-            SWITCH_ENUM_DEFAULT_AS_OUT_OF_RANGE("Unsupported transform type")
             }
             
-            // Material
-            SetUniform(*m_SamplePipeline, "BaseColor", Material.color.xyz());
-            SetUniform(*m_SamplePipeline, "Emissive", Material.emissive.xyz());
-            SetUniform(*m_SamplePipeline, "Roughness", Material.roughness);
-            SetUniform(*m_SamplePipeline, "Metalness", Material.metallic);
-            if (Material.colorTexture != UINT64_MAX)                SetUniform(*m_SamplePipeline, "texColor", 4, m_Textures[Material.colorTexture], *m_MaterialSampler);
-            if (Material.normalTexture != UINT64_MAX)               SetUniform(*m_SamplePipeline, "texNormal", 5, m_Textures[Material.normalTexture], *m_MaterialSampler);
-            if (Material.metallicRoughnessTexture != UINT64_MAX)    SetUniform(*m_SamplePipeline, "texMR", 6, m_Textures[Material.metallicRoughnessTexture], *m_MaterialSampler);
-            if (Material.occlusionTexture != UINT64_MAX)            SetUniform(*m_SamplePipeline, "texAO", 7, m_Textures[Material.occlusionTexture], *m_MaterialSampler);
-            SetUniform(*m_SamplePipeline, "UseColorTexture", Material.colorTexture != UINT64_MAX);
-            SetUniform(*m_SamplePipeline, "UseNormalTexture", Material.normalTexture != UINT64_MAX);
-            SetUniform(*m_SamplePipeline, "UseMRTexture", Material.metallicRoughnessTexture != UINT64_MAX);
-            SetUniform(*m_SamplePipeline, "UseAOTexture", Material.occlusionTexture != UINT64_MAX);
-            
-            
-            if (Mesh.GetIndexBuffer().has_value())
-            {
-                const IndexBuffer& indexBuffer = Mesh.GetIndexBuffer().value();
-                Bind(indexBuffer);
-            
-                glDrawElements(ToGLGeometryType(Mesh.GetVertexType()), Group.VertexCount, ToGLIndexType(indexBuffer.GetIndexType()), (void*)(Group.FirstVertex * ToGLIndexSize(indexBuffer.GetIndexType())));
-            
-                UnBind(indexBuffer);
-            }
-            else
-            {
-                glDrawArrays(ToGLGeometryType(Mesh.GetVertexType()), Group.FirstVertex, Group.VertexCount);
-            }
-            
-            UnBind(Mesh.GetVAO());
+            // Copy to screen
+            glBindFramebuffer(GL_READ_FRAMEBUFFER, m_CapturePreviewFrameBuffer->Handle());
+            glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
+            glBlitFramebuffer(
+                0, 0, m_CapturePreviewTexture->Width(), m_CapturePreviewTexture->Height(),
+                0, 0, Width, Height,
+                GL_COLOR_BUFFER_BIT,
+                GL_LINEAR
+            );
         }
-        
-        UnBind(*m_SamplePipeline);
         
         if (m_DebugFreezeRTCamera)
         {
@@ -436,10 +482,14 @@ public:
         m_Scene.reset();
         m_SkyboxHDRiCpu.reset();
         m_WriteImage.reset();
+        m_ColorBufferImage.reset();
+        m_DepthBufferImage.reset();
         m_SkyboxHDRiGpu.reset();
         m_MeshObjects.clear();
         m_Textures.clear();
         m_MaterialSampler.reset();
+        m_CapturePreviewFrameBuffer.reset(); 
+        m_CapturePreviewTexture.reset();
     }
 
     void EditorUI() override
@@ -447,6 +497,13 @@ public:
         Window::Module* Window = Engine::GetModule<Window::Module>(Context());
         uint32_t Width, Height;
         Window->GetFrameBufferSize(Width, Height);
+        
+        if (m_IsCapturing)
+        {
+            ImGui::Text("Capturing...");
+            
+            return;
+        }
         
         {
             ImGui::Text("Camera");
@@ -591,17 +648,7 @@ public:
         m_RayTracingParameters.Scene = &(*m_Scene);
         RayTracerDummy_RenderShaded(RTColorImage, RTDepthImage, m_RayTracingParameters, m_RayTracingCamera);
         
-        // TODO tonemapping
-        
-        const uint32_t Width = m_WriteImage->Width(); 
-        const uint32_t Height = m_WriteImage->Height();
-        
-#pragma omp parallel for collapse(2)
-        for (int y = 0; y < Height; y++)
-        for (int x = 0; x < Width; x++)
-        {
-            WriteBuffer(TargetImage, x, y, ReadBuffer(RTColorImage, x, y));
-        }
+        PostProcessAndExportRayTracedImage(RTColorImage, RTDepthImage, TargetImage);
     }
     
     void RayTracedScreenshotBVH()
@@ -616,17 +663,7 @@ public:
         m_RayTracingParameters.Scene = &(*m_Scene);
         RayTracerBVH_RenderPrimaryRay(RTColorImage, m_RayTracingParameters, m_RayTracingCamera);
         
-        // TODO tonemapping
-        
-        const uint32_t Width = m_WriteImage->Width(); 
-        const uint32_t Height = m_WriteImage->Height();
-        
-#pragma omp parallel for collapse(2)
-        for (int y = 0; y < Height; y++)
-        for (int x = 0; x < Width; x++)
-        {
-            WriteBuffer(TargetImage, x, y, ReadBuffer(RTColorImage, x, y));
-        }
+        PostProcessAndExportRayTracedImage(RTColorImage, RTDepthImage, TargetImage);
     }
 
     void RayTracedScreenshotBVHShaded()
@@ -645,12 +682,49 @@ public:
         
         const uint32_t Width = m_WriteImage->Width(); 
         const uint32_t Height = m_WriteImage->Height();
+        m_IsCapturing = true;
+        m_CaptureJobSemaphore.store(false);
+        
+        m_CaptureJob = std::thread([&]()
+        {
+            auto start= std::chrono::high_resolution_clock::now();
+            
+            ImageBuffer<Vector3t<uint8_t>> TargetImage(*m_WriteImage);
+            ImageBuffer<Vector3f> RTColorImage(*m_ColorBufferImage);
+            ImageBuffer<float> RTDepthImage(*m_DepthBufferImage);
+                    
+            m_RayTracingParameters.Shading = m_ShadingParameters;
+            m_RayTracingParameters.AccelerationStructure = &(*m_CPUSceneTLAS);
+            m_RayTracingParameters.BLASes = m_CPUMeshesBLASs;
+            m_RayTracingParameters.Scene = &(*m_Scene);
+            RayTracerBVH_RenderShaded(RTColorImage, RTDepthImage, m_RayTracingParameters, m_RayTracingCamera);
+                    
+            // TODO tonemapping
+                    
+            PostProcessAndExportRayTracedImage(RTColorImage, RTDepthImage, TargetImage);
+            
+            auto stop= std::chrono::high_resolution_clock::now();
+            long cpu= std::chrono::duration_cast<std::chrono::milliseconds>(stop - start).count();
+            EngineLoggerLogF("Ray traced screenshot with BVH took %ld ms", cpu);
+            
+            m_CaptureJobSemaphore.store(true);
+            
+            std::filesystem::path exportPath = std::filesystem::path(TEMP_DIR) / "shadedScreenshotBVH.bmp";
+            ImageStore(exportPath, *m_WriteImage, Image::BMP);
+        });
+    }
+    
+    void PostProcessAndExportRayTracedImage(ImageBuffer<Vector3f>& Color, const ImageBuffer<float>& Depth, ImageBuffer<Vector3t<uint8_t>>& Export)
+    {
+        // frame constants
+        const uint32_t Width = Export.Width(); 
+        const uint32_t Height = Export.Height();
         
 #pragma omp parallel for collapse(2)
-        for (int y = 0; y < Height; y++)
-        for (int x = 0; x < Width; x++)
+        for (int y = 0; y < (int)Height; y++)
+        for (int x = 0; x < (int)Width; x++)
         {
-            WriteBuffer(TargetImage, x, y, ReadBuffer(RTColorImage, x, y));
+            WriteBuffer(Export, (uint32_t)x, (uint32_t)y, ReadBuffer(Color, (uint32_t)x, (uint32_t)y));
         }
     }
     
@@ -687,6 +761,14 @@ private:
     
     FlyCamera m_RayTracingCamera;
     FlyCamera m_ViewportCamera;
+    
+    bool m_IsCapturing;
+    bool m_PendingResize;
+    float m_CapturePreviewRefreshCounter;
+    std::optional<Texture2D> m_CapturePreviewTexture;
+    std::optional<FrameBuffer> m_CapturePreviewFrameBuffer;
+    std::optional<std::thread> m_CaptureJob;
+    std::atomic<bool> m_CaptureJobSemaphore;
 };
 
 
