@@ -3,6 +3,7 @@
 #include <random>
 
 #include "RayTracersCommon.h"
+#include "Modules/Rendering/Shaders/Fresnel.h"
 #include "Modules/Rendering/Shaders/FresnelSchlick.h"
 #include "Modules/Rendering/Shaders/GGX.h"
 #include "Modules/Rendering/Shaders/LightinModel.h"
@@ -113,6 +114,10 @@ static Vector4f ShadeHit(const TraceRayBVH& CurrentHit, const RayTracerFramePara
     SurfaceHit surface = HitInterpolateProperties(*Mesh, ClosestHit, ModelMatrix);
     SurfaceSampler surfaceSampler = CalcSurfaceSample(*Mesh, ShadeRay, ClosestHit, ShadingContext.Viewport, ModelMatrix);
     Vector3f HitPosition = ShadeRay.origin + ShadeRay.direction * ClosestHit.t;
+    if (Material.flags & GLTF::Material::TwoSided)
+    {
+        surface.Normal = Dot(-ShadeRay.direction, surface.Normal) > 0 ? surface.Normal : -surface.Normal;
+    }
     
     // Hit material properties
     Vector3f PixBaseColor = Material.color.xyz();
@@ -120,9 +125,13 @@ static Vector4f ShadeHit(const TraceRayBVH& CurrentHit, const RayTracerFramePara
     float PixMetalness = Material.metallic;
     float PixRoughness = Material.roughness;
     float PixAmbiantOcclusion = 1.f;
+    float PixOpacity = Material.color.w;
     if (Material.colorTexture != UINT64_MAX)
     {
-        PixBaseColor = SampleImage(Scene->textures[Material.colorTexture], surfaceSampler, Shading.Sampler, surface.TextureCoordinates).xyz() * PixBaseColor;
+        Vector4f sample = SampleImage(Scene->textures[Material.colorTexture], surfaceSampler, Shading.Sampler, surface.TextureCoordinates);
+        PixBaseColor = sample.xyz() * PixBaseColor;
+        
+        PixOpacity = (Scene->textures[Material.colorTexture].ComponentCount() == 4 ? sample.w : 1.0f) * PixOpacity;
     }
     if (Material.metallicRoughnessTexture != UINT64_MAX)
     {
@@ -239,7 +248,7 @@ static Vector4f ShadeHit(const TraceRayBVH& CurrentHit, const RayTracerFramePara
             }
             
             float VdotH = Dot(h, v);
-            Vector3f F = Rendering::FresnelSchlick(VdotH, F0);
+            Vector3f F = Rendering::Fresnel(VdotH, F0);
 
             float D = Rendering::D_GGX_Heitz2014_EQ71(h, n, Alpha);
 
@@ -247,10 +256,10 @@ static Vector4f ShadeHit(const TraceRayBVH& CurrentHit, const RayTracerFramePara
 
             float DGNormalized = (D * G) / std::max(4.f * CosThetaL * CosThetaV , 0.0001f);
 
-            Vector3f ReflectanceDielectrical = Rendering::fDielectrical(DiffuseColor, DGNormalized, F);
+            Vector3f ReflectanceDielectric = Rendering::fDielectrical(DiffuseColor, DGNormalized, F);
             Vector3f ReflectanceMetallic = Rendering::fMetallic(DGNormalized, F);
 
-            Vector3f Reflectance = LinearInterpolate(ReflectanceDielectrical, ReflectanceMetallic, PixMetalness);
+            Vector3f Reflectance = LinearInterpolate(ReflectanceDielectric, ReflectanceMetallic, PixMetalness);
 
             Vector3f Light = Shading.SunLightColor * CosThetaL * Shading.SunLightIntensity * SunlightVisibility;
 
@@ -277,7 +286,7 @@ static Vector4f ShadeHit(const TraceRayBVH& CurrentHit, const RayTracerFramePara
 
             if(CosThetaV > 0 && CosThetaL > 0)
             {
-                float Visibility = 0.f;
+                float Visibility = (float)(RayTracingParameters.EmissiveSurfaceSampleCount);
                 for (uint32_t EmissiveSample = 0; EmissiveSample < RayTracingParameters.EmissiveSurfaceSampleCount; ++EmissiveSample)
                 {
                     Vector3f samplePosition {};
@@ -299,15 +308,25 @@ static Vector4f ShadeHit(const TraceRayBVH& CurrentHit, const RayTracerFramePara
                         const TLASElement& Elt = *EmissiveLightTracer.Element();
                         if (Elt.MaterialIndex == emissiveMatId) continue; // TODO introduce a way to filter this
                         
-                        // Any hit
-                        Visibility += 1.f;
+                        // Mesh::ConstFace face(*Elt.BLAS->Meta.MeshRef, bit.face);
+                        // Vector3f ne = Normalize(VertexInterpolateTriangle(
+                        //     bit,
+                        //     Elt.ModelToWorld * face[0].Normal(),
+                        //     Elt.ModelToWorld * face[1].Normal(),
+                        //     Elt.ModelToWorld * face[2].Normal()
+                        //     ));
+                        // 
+                        // Visibility += std::max(0.f, Dot(n, ne));
+                        
+                        Visibility -= 1.0f;
+                        
                         break;
                     }
                 }
                 Visibility /= (float)(RayTracingParameters.EmissiveSurfaceSampleCount);
             
                 float VdotH = Dot(h, v);
-                Vector3f F = Rendering::FresnelSchlick(VdotH, F0);
+                Vector3f F = Rendering::Fresnel(VdotH, F0);
 
                 float D = Rendering::D_GGX_Heitz2014_EQ71(h, n, Alpha);
 
@@ -316,9 +335,10 @@ static Vector4f ShadeHit(const TraceRayBVH& CurrentHit, const RayTracerFramePara
                 float DGNormalized = (D * G) / std::max(4.f * CosThetaL * CosThetaV , 0.0001f);
 
                 Vector3f ReflectanceDielectrical = Rendering::fDielectrical(DiffuseColor, DGNormalized, F);
+                Vector3f ReflectanceDielectric = Rendering::fDielectrical(DiffuseColor, DGNormalized, F);
                 Vector3f ReflectanceMetallic = Rendering::fMetallic(DGNormalized, F);
 
-                Vector3f Reflectance = LinearInterpolate(ReflectanceDielectrical, ReflectanceMetallic, PixMetalness);
+                Vector3f Reflectance = LinearInterpolate(ReflectanceDielectric, ReflectanceMetallic, PixMetalness);
 
                 Vector3f Light = Scene->materials[emissiveElement.first->MaterialIndex].emissive.xyz() * CosThetaL * Visibility * 1.f / (pqlen * pqlen);
 
@@ -342,59 +362,74 @@ static Vector4f ShadeHit(const TraceRayBVH& CurrentHit, const RayTracerFramePara
 
         Vector3f vNormalSpace = InvTBN * v;
 
-        Vector3f sum = Vector3f(0);
+        Vector3f sum = Vector3f(0); float weight = 0.f;
         for (size_t i = 0; i < RayTracingParameters.IndirectSampleCount; ++i)
         {
-            float u1 = ShadingContext.Uniform( ShadingContext.RNG );
-            float u2 = ShadingContext.Uniform( ShadingContext.RNG );
-        
+            float u1, u2;
+            if (i == 0)
+            {
+                u1 = u2 = 0.5f;
+            }
+            else
+            {
+                u1 = ShadingContext.Uniform( ShadingContext.RNG );
+                u2 = ShadingContext.Uniform( ShadingContext.RNG );
+            }
+
             Vector3f SampledFace = Rendering::SampleGGX(Vector3f(0, 0, 1), Alpha, Alpha, u1, u2);
             Vector3f ne = Normalize(TBN * SampledFace);
             Vector3f l = Reflect(-v, ne);
             Vector3f n = surface.Normal;
             Vector3f h = Normalize(v + l);
         
-            float VdotH = Dot(h, v);
-            Vector3f F = Rendering::FresnelSchlick(VdotH, F0);
-            float G1 = Rendering::G1_Heitz2014_EQ98(h, n, v, Alpha);
-            float G2 = Rendering::G2_Heitz2014_EQ99(h, n, v, l, Alpha);
-        
-            Vector3f ReflectanceDielectrical = Rendering::fDielectricalIndirect(DiffuseColor, G2 / G1, F);
-            Vector3f ReflectanceMetallic = Rendering::fMetallicIndirect(DiffuseColor, G2 / G1, F);
+            float CosThetaL = Dot(n, l);
+            float CosThetaV = Dot(n, v);
 
-            Vector3f Reflectance = LinearInterpolate(ReflectanceDielectrical, ReflectanceMetallic, PixMetalness);
-        
-            Ray IndirectLightRay = {
-                .origin = HitPosition + l * 0.01f, 
-                .direction = l, 
-                .distance = 50.f
-            };
-
-            TraceRayBVH IndirectLightRayTracer(*RayTracingParameters.AccelerationStructure, IndirectLightRay, ShadingContext.IterationStack, RemainingEvaluationCount - 1);
-            for (Hit bit : IndirectLightRayTracer)
+            if(CosThetaV > 0 && CosThetaL > 0)
             {
-                // Any hit
-            }
+                float VdotH = Dot(h, v);
+                Vector3f F = Rendering::Fresnel(VdotH, F0);
+                float G1 = Rendering::G1_Heitz2014_EQ98(h, n, v, Alpha);
+                float G2 = Rendering::G2_Heitz2014_EQ99(h, n, v, l, Alpha);
+        
+                Vector3f ReflectanceDielectric = Rendering::fDielectrical(DiffuseColor, G2 / G1, F);
+                Vector3f ReflectanceMetallic = Rendering::fMetallic(G2 / G1, F);
 
-            Vector3f IndirectLight(0);
-            if (IndirectLightRayTracer.ClosestHit())
-            {
-                if (Scene->materials[IndirectLightRayTracer.ClosestHitElement()->MaterialIndex].flags & GLTF::Material::Emissive)
+                Vector3f Reflectance = LinearInterpolate(ReflectanceDielectric, ReflectanceMetallic, PixMetalness);
+        
+                Ray IndirectLightRay = {
+                    .origin = HitPosition + l * 0.01f, 
+                    .direction = l, 
+                    .distance = 50.f
+                };
+
+                TraceRayBVH IndirectLightRayTracer(*RayTracingParameters.AccelerationStructure, IndirectLightRay, ShadingContext.IterationStack, RemainingEvaluationCount - 1);
+                for (Hit bit : IndirectLightRayTracer)
                 {
-                    IndirectLight += Scene->materials[IndirectLightRayTracer.ClosestHitElement()->MaterialIndex].emissive.xyz();
+                    // Any hit
                 }
+
+                Vector3f IndirectLight(0);
+                if (IndirectLightRayTracer.ClosestHit())
+                {
+                    if (Scene->materials[IndirectLightRayTracer.ClosestHitElement()->MaterialIndex].flags & GLTF::Material::Emissive)
+                    {
+                        IndirectLight += Scene->materials[IndirectLightRayTracer.ClosestHitElement()->MaterialIndex].emissive.xyz();
+                    }
                 
-                IndirectLight += ShadeHit(IndirectLightRayTracer, RayTracingParameters, ShadingContext, RemainingEvaluationCount - 1).xyz();
-            }
-            else
-            {
-                IndirectLight += Shading.AmbientColor * Shading.AmbientIntensity;
-            }
+                    IndirectLight += ShadeHit(IndirectLightRayTracer, RayTracingParameters, ShadingContext, RemainingEvaluationCount - 1).xyz();
+                }
+                else
+                {
+                    IndirectLight += Shading.AmbientColor * Shading.AmbientIntensity;
+                }
     
-            sum += (G1 > 0.0f && G2 > 0.0f) ? Reflectance * IndirectLight : Vector3f(0.0f);
+                sum += (G1 > 0.0f && G2 > 0.0f) ? Reflectance * IndirectLight : Vector3f(0.0f);
+                weight += 1.0f;
+            }
         }
 
-        finalColor += (sum * PixAmbiantOcclusion) / static_cast<float>(RayTracingParameters.IndirectSampleCount);
+        finalColor += (sum * PixAmbiantOcclusion) / (weight > 1.0 ? weight : 1.0f);
     }
                 
     // Transparent
@@ -492,25 +527,18 @@ void RayTracerBVH_DrawTraversal(const RayTracerFrameParameters& RayTracingParame
         .distance = Magnitude(End - Start)
     };
     
-    TraceRayTLAS DebugRayTracerTLAS(*AccelerationStructure, PrimaryRay);    
-    for (BVHHit TLASHit : DebugRayTracerTLAS)
+    BVHIterationStack SharedMemory(1, AccelerationStructure->Height + 1, AccelerationStructure->Meta.HighestBlass + 1);
+    TraceRayBVH DebugRayTracer(*AccelerationStructure, PrimaryRay, &SharedMemory);
+    for (const Hit& hit : DebugRayTracer)
     {
-        const TLASElement& Elt = *DebugRayTracerTLAS.Element();
-        
-        TraceRayBLAS DebugRayTracerBLAS(*(Elt.BLAS), PrimaryRay, DebugRayTracerTLAS.ClosestHit(), Elt.WorldToModel);
-        for (Hit Hit : DebugRayTracerBLAS)
-        {                    
-            // BLAS Any Hit   
-        }
-        
-        DebugRayTracerTLAS.AcceptHit(DebugRayTracerBLAS.ClosestHit());
+        // BLAS Any Hit   
     }
 
-    if (Hit ClosestHit = DebugRayTracerTLAS.ClosestHit())
+    if (Hit ClosestHit = DebugRayTracer.ClosestHit())
     {
-        const Mesh* Mesh = DebugRayTracerTLAS.ClosestHitElement()->BLAS->Meta.MeshRef;
-        const Matrix4f* ModelMatrix = &(DebugRayTracerTLAS.ClosestHitElement()->ModelToWorld);
-        size_t Material = DebugRayTracerTLAS.ClosestHitElement()->MaterialIndex;
+        const Mesh* Mesh = DebugRayTracer.ClosestHitElement()->BLAS->Meta.MeshRef;
+        const Matrix4f* ModelMatrix = &(DebugRayTracer.ClosestHitElement()->ModelToWorld);
+        size_t Material = DebugRayTracer.ClosestHitElement()->MaterialIndex;
         
         static const Matrix3f RotationX = Matrix3f::RotationY(M_PI / 2.0);
         
@@ -552,26 +580,11 @@ void RayTracerBVH_DrawTraversal(const RayTracerFrameParameters& RayTracingParame
                     
                 SunLightRay.direction = qPitch(qYaw(Shading.SunLightDirection));
                 
-                TraceRayTLAS SunlightRayTracerTLAS(*AccelerationStructure, SunLightRay);
-                bool HasHit = false;
-                float t;
-                for (BVHHit TLASHit : SunlightRayTracerTLAS)
+                TraceRayBVH SunlightRayTracer(*AccelerationStructure, SunLightRay, &SharedMemory);
+                Hit hit = SunlightRayTracer.Next();
+                if (hit)
                 {
-                    const TLASElement& Elt = *SunlightRayTracerTLAS.Element(); 
-            
-                    TraceRayBLAS SunlightRayTracerBLAS(*(Elt.BLAS), SunLightRay, {}, Elt.WorldToModel);
-                    for (Hit Hit : SunlightRayTracerBLAS)
-                    {                    
-                        // BLAS Any Hit   
-                        HasHit = true;
-                        t = Hit.t;
-                        break;
-                    }
-                    if (HasHit) break;
-                }
-                if (HasHit)
-                {
-                    DebugRendering->DrawRay(WorldToProj, SunLightRay, PrimaryRay.distance);
+                    DebugRendering->DrawRay(WorldToProj, SunLightRay, hit.t);
                 }
                 else
                 {
@@ -598,8 +611,16 @@ void RayTracerBVH_DrawTraversal(const RayTracerFrameParameters& RayTracingParame
             
             for (size_t i = 0; i < RayTracingParameters.IndirectSampleCount; ++i)
             {
-                float u1 = uniform( rng );
-                float u2 = uniform( rng );
+                float u1, u2;
+                if (i == 0)
+                {
+                    u1 = u2 = 0.5f;
+                }
+                else
+                {
+                    u1 = uniform( rng );
+                    u2 = uniform( rng );
+                }
                     
                 Vector3f SampledFace = Rendering::SampleGGX(Vector3f(0, 0, 1), Alpha, Alpha, u1, u2);
                 Vector3f ne = Normalize(FragTBN * SampledFace);
@@ -618,21 +639,13 @@ void RayTracerBVH_DrawTraversal(const RayTracerFrameParameters& RayTracingParame
                     .distance = 50.f
                 };
                 
-                TraceRayTLAS IndirectLightRayTracerTLAS(*AccelerationStructure, IndirectLightRay);
-                for (BVHHit TLASHit : IndirectLightRayTracerTLAS)
+                TraceRayBVH IndirectLightRayTracer(*AccelerationStructure, IndirectLightRay, &SharedMemory);
+                for (const Hit& hit : IndirectLightRayTracer)
                 {
-                    const TLASElement& Elt = *IndirectLightRayTracerTLAS.Element();
-                    TraceRayBLAS IndirectLightRayTracerBLAS(*(Elt.BLAS), IndirectLightRay, IndirectLightRayTracerTLAS.ClosestHit(), Elt.WorldToModel);
-                
-                    for (Hit Hit : IndirectLightRayTracerBLAS)
-                    {                    
-                        // BLAS Any Hit   
-                    }
-
-                    IndirectLightRayTracerTLAS.AcceptHit(IndirectLightRayTracerBLAS.ClosestHit());
+                    
                 }
                 
-                if (Hit ClosestIndirectHit = IndirectLightRayTracerTLAS.ClosestHit())
+                if (Hit ClosestIndirectHit = IndirectLightRayTracer.ClosestHit())
                 {
                     DebugRendering->DrawRay(WorldToProj, IndirectLightRay, ClosestIndirectHit.t);
                 }
