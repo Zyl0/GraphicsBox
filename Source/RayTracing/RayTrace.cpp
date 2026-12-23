@@ -1,3 +1,4 @@
+#include "RayTrace.h"
 #include "RayTracing/RayTrace.h"
 
 #include "Modeling/Mesh.h"
@@ -138,7 +139,7 @@ SurfaceHit HitInterpolateProperties(const Mesh& mesh, const Hit& Hit, const Math
         }
         else
         {
-            surface.Position = Normalize(VertexInterpolateTriangle(Hit, a.Position(), b.Position(), c.Position()));
+            surface.Position = VertexInterpolateTriangle(Hit, a.Position(), b.Position(), c.Position());
             surface.Normal = Normalize(VertexInterpolateTriangle(Hit, a.Normal(), b.Normal(), c.Normal()));
             if (mesh.HasTangents()) surface.Tangent = Normalize(VertexInterpolateTriangle(Hit, a.Tangent(), b.Tangent(), c.Tangent()));
         }
@@ -237,7 +238,7 @@ SurfaceSampler CalcSurfaceSample(const Mesh& mesh, const Ray& ray, const Hit& Hi
     return derivs;
 }
 
-TraceRay::TraceRay(const Mesh& Mesh, const Ray& Ray, const Math::Transform4f& WorldToModel):
+TraceRayLinear::TraceRayLinear(const Mesh& Mesh, const Ray& Ray, const Math::Transform4f& WorldToModel):
     MeshFaces(Mesh),
     Current(MeshFaces.begin()),
     End(MeshFaces.end()),
@@ -258,7 +259,7 @@ TraceRay::TraceRay(const Mesh& Mesh, const Ray& Ray, const Math::Transform4f& Wo
     m_Ray.direction = Normalize(end - m_Ray.origin);
 }
 
-TraceRay::TraceRay(const Mesh& Mesh, unsigned FirstVertex, unsigned VertexCount, const Ray& Ray, const Math::Transform4f& WorldToModel):
+TraceRayLinear::TraceRayLinear(const Mesh& Mesh, unsigned FirstVertex, unsigned VertexCount, const Ray& Ray, const Math::Transform4f& WorldToModel):
     MeshFaces(Mesh),
     Current(Mesh::ConstFace::iterator(Mesh, FirstVertex)),
     End(Mesh::ConstFace::iterator(Mesh, FirstVertex + VertexCount)),
@@ -282,7 +283,7 @@ TraceRay::TraceRay(const Mesh& Mesh, unsigned FirstVertex, unsigned VertexCount,
     m_Ray.direction = Normalize(end - m_Ray.origin);
 }
 
-Hit TraceRay::Next()
+Hit TraceRayLinear::Next()
 {
     for (; Current != End && Current.IsValid(); ++Current)
     {
@@ -320,7 +321,7 @@ Hit TraceRay::Next()
     return Hit();
 }
 
-TraceRay::iterator::iterator(TraceRay& TraceRay): m_Hit(TraceRay.Next()), m_TraceRay(&TraceRay)
+TraceRayLinear::iterator::iterator(TraceRayLinear& TraceRay): m_Hit(TraceRay.Next()), m_TraceRay(&TraceRay)
 {
     if (!m_Hit)
     {
@@ -329,7 +330,7 @@ TraceRay::iterator::iterator(TraceRay& TraceRay): m_Hit(TraceRay.Next()), m_Trac
     }
 }
 
-TraceRay::iterator& TraceRay::iterator::operator++()
+TraceRayLinear::iterator& TraceRayLinear::iterator::operator++()
 {
     if (m_TraceRay == nullptr) return *this;
     
@@ -905,6 +906,124 @@ bool TraceRayBLAS::StackEmpty()
 #endif
 }
 
+TraceRayBLASLinear::TraceRayBLASLinear(const BLAS& Mesh, const Ray& Ray, const Hit& ClosestHit, const Math::Transform4f& WorldToModel) : 
+    m_Blas(&Mesh), 
+    m_CurrentElementIndex(0),
+    ModelToWorld(Inverse(WorldToModel))
+{
+    AssertOrError(Mesh.Meta.IsSIMD(), "Linear BLAS ray tracer requires simd, if not available, use TraceRayLinear instead")
+    
+    m_Ray = WorldToModel * Ray;
+    m_tmax = m_Ray.distance;
+}
+
+Hit TraceRayBLASLinear::Next()
+{
+    switch (m_Blas->Meta.VertexType)
+    {            
+    case Mesh::TRIANGLE_STRIP_ADJACENCY:
+    case Mesh::TRIANGLES_ADJACENCY:
+    case Mesh::TRIANGLE_STRIP:
+    case Mesh::TRIANGLE_FAN:
+    case Mesh::TRIANGLES:
+        // if (HasInvalidatedHit) --m_CurrentElementIndex; // TODO hit regection
+        for (; m_CurrentElementIndex < m_Blas->Elements.size(); m_CurrentElementIndex++)
+        {
+            m_SIMDHits = IntersectTriangle(m_Blas->Meta.Waves[m_CurrentElementIndex], m_Ray);
+                    
+            if (m_SIMDHits.IsValid().Any())
+            {
+                uint32_t SIMDHitIndex = IndexOf(m_SIMDHits.t, Lowest(m_SIMDHits.t));
+                Hit hit = m_SIMDHits.Elt(SIMDHitIndex);
+                        
+                if (!m_ClosestHit || m_ClosestHit.t > hit.t)
+                {
+                    m_ClosestHit = hit;
+                            
+                    m_tmax = std::min(m_tmax, hit.t);
+                    return ClosestHit();
+                }
+            }
+        }
+        break;
+        
+    case Mesh::POINTS:
+    case Mesh::LINE_STRIP:
+    case Mesh::LINE_LOOP:
+    case Mesh::LINES:
+    case Mesh::LINE_STRIP_ADJACENCY:
+    case Mesh::LINES_ADJACENCY:
+    case Mesh::PATCHES:
+    case Mesh::QUAD_STRIP:
+    case Mesh::QUADS:
+    case Mesh::_Count:
+    SWITCH_ENUM_DEFAULT_AS_OUT_OF_RANGE("Unsupported face type for ray tracing")
+    }
+    
+    return Hit();
+}
+
+Hit TraceRayBLASLinear::ClosestHit() const
+{
+    Hit hit = m_ClosestHit;
+
+    if (hit)
+    {
+        Vector4f originWorld = ModelToWorld * Vector4f(m_Ray.origin, 1.0f); originWorld.xyz() /= originWorld.w;
+        Vector4f tWorld = ModelToWorld * Vector4f(m_Ray.origin + m_ClosestHit.t * m_Ray.direction, 1.0f); tWorld.xyz() /= tWorld.w;
+        hit.t = Magnitude(tWorld - originWorld);
+    }
+    
+    return hit;
+}
+
+TraceRayBLASLinear::iterator::iterator(TraceRayBLASLinear& TraceRay): m_Hit(TraceRay.Next()), m_TraceRay(&TraceRay)
+{
+    if (!m_Hit)
+    {
+        m_TraceRay = nullptr;
+        m_Hit = Hit();
+    }
+}
+
+TraceRayBLASLinear::iterator& TraceRayBLASLinear::iterator::operator++()
+{
+    if (m_TraceRay == nullptr) return *this;
+    
+    m_Hit = m_TraceRay->Next();
+    
+    if (!m_Hit)
+    {
+        m_TraceRay = nullptr;
+        m_Hit = Hit();
+    }
+    
+    return *this;
+}
+
+WaveTracerSharedMemory::WaveTracerSharedMemory(uint32_t LayerCount)
+    : m_Data(nullptr)
+#ifdef CONFIG_DEBUG
+    , m_LayerCount(LayerCount)
+#endif // CONFIG_DEBUG
+{
+    PLATFORM_ALIGNED_MALLOC(Layer, m_Data, alignof(Layer), LayerCount)
+}
+
+WaveTracerSharedMemory::~WaveTracerSharedMemory()
+{
+    PLATFORM_ALIGNED_FREE(m_Data)
+}
+
+WaveTracerSharedMemory::Layer* WaveTracerSharedMemory::GetLayer(uint32_t LayerId)
+{
+#ifdef CONFIG_DEBUG
+    AssertOrError(LayerId < m_LayerCount, "Invalid layer id");
+#endif // CONFIG_DEBUG
+    
+    return &(m_Data[LayerId]);
+}
+;
 Point3f TLASElement::Center() const
 {
     return ModelToWorld * BLAS->Bounds().Center();

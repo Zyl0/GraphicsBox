@@ -101,11 +101,11 @@ struct SurfaceHit
 
 SurfaceSampler CalcSurfaceSample(const Mesh& mesh, const Ray& ray, const Hit& Hit, Math::Vector2t<uint32_t> ViewportSize, const Math::Matrix4f* Transform = nullptr);
 
-class TraceRay
+class TraceRayLinear
 {
 public:    
-    TraceRay(const Mesh& Mesh, const Ray& Ray, const Math::Transform4f& WorldToModel = Math::Transform4f::Identity());
-    TraceRay(const Mesh& Mesh, unsigned FirstVertex, unsigned VertexCount, const Ray& Ray, const Math::Transform4f& WorldToModel = Math::Transform4f::Identity());
+    TraceRayLinear(const Mesh& Mesh, const Ray& Ray, const Math::Transform4f& WorldToModel = Math::Transform4f::Identity());
+    TraceRayLinear(const Mesh& Mesh, unsigned FirstVertex, unsigned VertexCount, const Ray& Ray, const Math::Transform4f& WorldToModel = Math::Transform4f::Identity());
 
     Hit Next();
     INLINE Hit ClosestHit() const {return m_ClosestHit;}
@@ -114,7 +114,7 @@ public:
     {
     public:
         iterator() : m_Hit(), m_TraceRay(nullptr) {}
-        iterator(TraceRay& TraceRay);
+        iterator(TraceRayLinear& TraceRay);
 
         iterator& operator++ ();
         INLINE Hit operator* () const {return m_Hit;}
@@ -123,7 +123,7 @@ public:
     
     private:
         Hit m_Hit;
-        TraceRay* m_TraceRay;
+        TraceRayLinear* m_TraceRay;
     };
     
     iterator begin() {return iterator(*this);}
@@ -411,6 +411,106 @@ private:
     float m_tmax;
     Math::Matrix4f ModelToWorld;
     bool RequestInvalidateHit;
+};
+
+class TraceRayBLASLinear
+{
+public:
+    TraceRayBLASLinear(const BLAS& Mesh, const Ray& Ray, const Hit& ClosestHit, const Math::Transform4f& WorldToModel = Math::Transform4f::Identity());
+    
+    Hit Next();
+    Hit ClosestHit() const;
+
+    INLINE void ClipFar(float Distance) {m_tmax = Distance;};
+    
+    INLINE Ray GetRay() const {return m_Ray;}
+    
+    class iterator
+    {
+    public:
+        iterator() : m_Hit(), m_TraceRay(nullptr) {}
+        iterator(TraceRayBLASLinear& TraceRay);
+
+        iterator& operator++ ();
+        INLINE Hit operator* () const {return m_Hit;}
+        INLINE bool operator!= (const iterator& outer) const {return m_TraceRay != outer.m_TraceRay || m_Hit != outer.m_Hit;}
+        INLINE bool operator== (const iterator& outer) const {return m_TraceRay == outer.m_TraceRay && m_Hit == outer.m_Hit;}
+    
+    private:
+        Hit m_Hit;
+        TraceRayBLASLinear* m_TraceRay;
+    };
+    
+    iterator begin() {return iterator(*this);}
+    iterator end() const {return iterator();}
+    
+private:
+    HitWave<TriangleWave::kThreadCount> m_SIMDHits;
+    Ray m_Ray;
+    const BLAS* m_Blas;
+    Hit m_ClosestHit;
+    uint32_t m_CurrentElementIndex;
+    float m_tmax;
+    Math::Matrix4f ModelToWorld;
+};
+
+class WaveTracerSharedMemory
+{
+public:
+    struct Layer
+    {
+        HitWave<TriangleWave::kThreadCount> CacheHits[TriangleWave::kThreadCount];
+        Math::Simt::Mask<TriangleWave::kThreadCount> CacheHitLayerValidity;
+    };
+    
+    WaveTracerSharedMemory(uint32_t LayerCount);
+    ~WaveTracerSharedMemory();
+    
+    Layer* GetLayer(uint32_t LayerId);
+    
+private:
+    Layer* m_Data;
+#ifdef CONFIG_DEBUG
+    uint32_t m_LayerCount;
+#endif // CONFIG_DEBUG
+};
+
+class TraceWaveRayBLASLinear
+{
+public:
+    TraceWaveRayBLASLinear(const BLAS& Mesh, const RayWave<TriangleWave::kThreadCount>& Ray, const Hit& ClosestHit, const Math::Transform4f& WorldToModel = Math::Transform4f::Identity());
+    
+    HitWave<TriangleWave::kThreadCount> Next();
+    HitWave<TriangleWave::kThreadCount> ClosestHit() const;
+    
+    INLINE const RayWave<TriangleWave::kThreadCount>& GetRay() const {return m_Rays;}
+    
+    class iterator
+    {
+    public:
+        iterator() : m_Hit(), m_TraceRay(nullptr) {}
+        iterator(TraceWaveRayBLASLinear& TraceRay);
+
+        iterator& operator++ ();
+        INLINE Hit operator* () const {return m_Hit;}
+        INLINE bool operator!= (const iterator& outer) const {return m_TraceRay != outer.m_TraceRay || m_Hit != outer.m_Hit;}
+        INLINE bool operator== (const iterator& outer) const {return m_TraceRay == outer.m_TraceRay && m_Hit == outer.m_Hit;}
+    
+    private:
+        Hit m_Hit;
+        TraceWaveRayBLASLinear* m_TraceRay;
+    };
+    
+    iterator begin() {return iterator(*this);}
+    iterator end() const {return iterator();}
+    
+private:
+    RayWave<TriangleWave::kThreadCount> m_Rays;
+    HitWave<TriangleWave::kThreadCount> m_ClosestHit;
+    Math::Simt::Scalar<float, TriangleWave::kThreadCount> m_tmaxs;
+    const BLAS* m_Blas;
+    uint32_t m_CurrentElementIndex;
+    Math::Matrix4f ModelToWorld;
 };
 
 struct TLASElement
