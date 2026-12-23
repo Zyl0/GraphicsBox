@@ -2,23 +2,23 @@
 
 namespace Rendering
 {
-    Math::Vector3f fDielectrical(const Math::Vector3f& DiffuseColor, float Normalisation, const Math::Vector3f& F)
+    Math::Vector3f fDielectrical(const Math::Vector3f& DiffuseColor, float pdf, const Math::Vector3f& F)
     {
-        return ((1.f - F) * DiffuseColor / static_cast<float>(M_PI)) + (F * Normalisation);
+        return ((1.f - F) * DiffuseColor / static_cast<float>(M_PI)) + (F * pdf);
     }
 
-    Math::Vector3f fDielectricalIndirect(const Math::Vector3f& DiffuseColor, float Normalisation, const Math::Vector3f& F)
+    Math::Vector3f fDielectricalIndirect(const Math::Vector3f& DiffuseColor, float pdf, const Math::Vector3f& F)
     {
-        return F * Normalisation * DiffuseColor;
+        return F * pdf * DiffuseColor;
     }
 
-    Math::Vector3f fMetallic(float Normalisation, const Math::Vector3f& F)
+    Math::Vector3f fMetallic(float pdf, const Math::Vector3f& F)
     {
-        return ((1.f - F) * Math::Vector3f(0)) + (F * Normalisation);
+        return F * pdf;
     }
 
-    Math::Vector3f fMetallicIndirect(const Math::Vector3f& DiffuseColor, float Normalisation, const Math::Vector3f& F)
+    Math::Vector3f fMetallicIndirect(float pdf, const Math::Vector3f& F)
     {
-        return F * Normalisation * Math::Vector3f(1.0f);
+        return F * pdf;
     }
 }

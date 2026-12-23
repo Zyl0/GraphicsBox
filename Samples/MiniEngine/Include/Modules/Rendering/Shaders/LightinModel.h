@@ -5,13 +5,13 @@
 
 namespace Rendering
 {
-    Math::Vector3f fDielectrical( const Math::Vector3f& DiffuseColor, float Normalisation, const Math::Vector3f& F );
+    Math::Vector3f fDielectrical( const Math::Vector3f& DiffuseColor, float pdf, const Math::Vector3f& F );
 
-    Math::Vector3f fDielectricalIndirect( const Math::Vector3f& DiffuseColor, float Normalisation, const Math::Vector3f& F );
+    Math::Vector3f fDielectricalIndirect( const Math::Vector3f& DiffuseColor, float pdf, const Math::Vector3f& F );
     
-    Math::Vector3f fMetallic(float Normalisation, const Math::Vector3f& F );
+    Math::Vector3f fMetallic(float pdf, const Math::Vector3f& F );
 
-    Math::Vector3f fMetallicIndirect( const Math::Vector3f& DiffuseColor, float Normalisation, const Math::Vector3f& F );
+    Math::Vector3f fMetallicIndirect( float pdf, const Math::Vector3f& F );
     
     template <typename DataType, size_t ThreadCount> requires(std::is_arithmetic_v<DataType>)
     Math::Simt::Vector3<DataType, ThreadCount> fDielectrical(
