@@ -335,8 +335,7 @@ static Vector4f ShadeHit(const TraceRayBVH& CurrentHit, const RayTracerFramePara
                 float G = Rendering::G2_Heitz2014_EQ99(h, n, v, l, Alpha);
 
                 float DGNormalized = (D * G) / std::max(4.f * CosThetaL * CosThetaV , 0.0001f);
-
-                Vector3f ReflectanceDielectrical = Rendering::fDielectrical(DiffuseColor, DGNormalized, F);
+                
                 Vector3f ReflectanceDielectric = Rendering::fDielectrical(DiffuseColor, DGNormalized, F);
                 Vector3f ReflectanceMetallic = Rendering::fMetallic(DGNormalized, F);
 
