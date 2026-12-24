@@ -147,6 +147,7 @@ static Vector4f ShadeHit(const TraceRayBVH& CurrentHit, const RayTracerFramePara
     {
         PixEmissive = SampleImage(Scene->textures[Material.emissiveTexture], surfaceSampler, Shading.Sampler, surface.TextureCoordinates).xyz();
     }
+    PixRoughness = std::max(PixRoughness, 0.004f);
     
     // Normal mapping
     Vector3f LocalNormal = Vector3f(0,0,1);
@@ -160,7 +161,7 @@ static Vector4f ShadeHit(const TraceRayBVH& CurrentHit, const RayTracerFramePara
     }
     
     // Microfacets properties
-    Vector3f DiffuseColor = LinearInterpolate(PixBaseColor, Vector3f(0), PixBaseColor);
+    Vector3f DiffuseColor = LinearInterpolate(PixBaseColor, Vector3f(0), PixMetalness);
     Vector3f F0 = LinearInterpolate(Vector3f(0.04f), PixBaseColor, PixMetalness);
     float Alpha = PixRoughness * PixRoughness;
     if (Material.flags & GLTF::Material::UseSpecularGlossinessPBRExt) // Specular glossiness material
@@ -175,8 +176,9 @@ static Vector4f ShadeHit(const TraceRayBVH& CurrentHit, const RayTracerFramePara
         }
                         
         DiffuseColor = LinearInterpolate(PixBaseColor * (1 - std::max(PixSpecularColor.x, std::max(PixSpecularColor.y, PixSpecularColor.z))), Vector3f(0), PixMetalness);
-        F0 = LinearInterpolate(Vector3f(0.04), PixSpecularColor, PixMetalness);
+        F0 = LinearInterpolate(Vector3f(0.04f), PixSpecularColor, PixMetalness);
         PixRoughness = 1.f - PixRoughness;
+        PixRoughness = std::max(PixRoughness, 0.004f);
         Alpha = PixRoughness * PixRoughness;
     }
     
