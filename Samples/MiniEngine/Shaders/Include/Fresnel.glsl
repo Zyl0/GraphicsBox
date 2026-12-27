@@ -7,22 +7,22 @@ This implementation of Fresnel is the one with no optimisation or aproximation, 
 
 float FresnelG(float NdotL, float Refraction)
 {
-    return sqrt(Refraction * Refraction + NdotL * NdotL - 1);
+    return sqrt(max(Refraction * Refraction + NdotL * NdotL - 1, 0.f));
 }
 
 vec2 FresnelG(float NdotL, vec2 Refraction)
 {
-    return sqrt(Refraction * Refraction + NdotL * NdotL - 1);
+    return sqrt(max(Refraction * Refraction + NdotL * NdotL - 1, 0.f));
 }
 
 vec3 FresnelG(float NdotL, vec3 Refraction)
 {
-    return sqrt(Refraction * Refraction + NdotL * NdotL - 1);
+    return sqrt(max(Refraction * Refraction + NdotL * NdotL - 1, 0.f));
 }
 
 vec4 FresnelG(float NdotL, vec4 Refraction)
 {
-    return sqrt(Refraction * Refraction + NdotL * NdotL - 1);
+    return sqrt(max(Refraction * Refraction + NdotL * NdotL - 1, 0.f));
 }
 
 float Fresnel(float NdotL, float F0)
@@ -34,7 +34,7 @@ float Fresnel(float NdotL, float F0)
     float C = NdotL;
 
     float PartA = (G - C) / (G + C);
-    float PartB = (C * (G + C) - 1) / (C * (G + C) + 1);
+    float PartB = (C * (G + C) - 1) / (C * (G - C) + 1);
 
     return (1 / 2) * (PartA * PartA) * (1 + (PartB * PartB));
 }
@@ -48,7 +48,7 @@ vec2 Fresnel(float NdotL, vec2 F0)
     float C = NdotL;
 
     vec2 PartA = (G - C) / (G + C);
-    vec2 PartB = (C * (G + C) - 1) / (C * (G + C) + 1);
+    vec2 PartB = (C * (G + C) - 1) / (C * (G - C) + 1);
 
     return (1 / 2) * (PartA * PartA) * (1 + (PartB * PartB));
 }
@@ -62,7 +62,7 @@ vec3 Fresnel(float NdotL, vec3 F0)
     float C = NdotL;
 
     vec3 PartA = (G - C) / (G + C);
-    vec3 PartB = (C * (G + C) - 1) / (C * (G + C) + 1);
+    vec3 PartB = (C * (G + C) - 1) / (C * (G - C) + 1);
 
     return (1 / 2) * (PartA * PartA) * (1 + (PartB * PartB));
 }
@@ -76,7 +76,7 @@ vec4 Fresnel(float NdotL, vec4 F0)
     float C = NdotL;
 
     vec4 PartA = (G - C) / (G + C);
-    vec4 PartB = (C * (G + C) - 1) / (C * (G + C) + 1);
+    vec4 PartB = (C * (G + C) - 1) / (C * (G - C) + 1);
 
     return (1 / 2) * (PartA * PartA) * (1 + (PartB * PartB));
 }
