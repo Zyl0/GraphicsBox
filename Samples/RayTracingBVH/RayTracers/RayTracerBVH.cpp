@@ -183,26 +183,25 @@ static Vector4f ShadeHit(const TraceRayBVH& CurrentHit, const RayTracerFramePara
     }
     
     // Sub rays properties
-    uint32_t ReducedSampleCount;
-    ReducedSampleCount = std::max(RayTracingParameters.SunlightSampleCount, 1);
-    for (uint32_t i = RemainingEvaluationCount; (int)i < RayTracingParameters.IndirectSampleBounceCount - 1; i++)
-    {
-        ReducedSampleCount = std::max((int)ReducedSampleCount / RayTracingParameters.IndirectSampleReductionFactor, 1);
-    }
-    uint32_t SunLightSampleCount = RayTracingParameters.IndirectSampleReductionFactor > 1 ? ReducedSampleCount : RayTracingParameters.SunlightSampleCount;
-    ReducedSampleCount = std::max(RayTracingParameters.EmissiveSurfaceSampleCount, 1);
-    for (uint32_t i = RemainingEvaluationCount; (int)i < RayTracingParameters.IndirectSampleBounceCount; i++)
-    {
-        ReducedSampleCount = std::max((int)ReducedSampleCount / RayTracingParameters.IndirectSampleReductionFactor, 1);
-    }
-    uint32_t EmissiveSampleCount = RayTracingParameters.IndirectSampleReductionFactor > 1 ? ReducedSampleCount : RayTracingParameters.EmissiveSurfaceSampleCount;
-    ReducedSampleCount = std::max(RayTracingParameters.IndirectSampleCount, 0);
-    for (uint32_t i = RemainingEvaluationCount; (int)i < RayTracingParameters.IndirectSampleBounceCount; i++)
-    {
-        ReducedSampleCount = std::max((int)ReducedSampleCount / RayTracingParameters.IndirectSampleReductionFactor, 1);
-    }
-    uint32_t IndirectSampleCount = RayTracingParameters.IndirectSampleReductionFactor > 1 ? ReducedSampleCount : RayTracingParameters.IndirectSampleCount;
-    
+    uint32_t SunLightSampleCount = RayTracingParameters.IndirectSampleReductionFactor > 1 ? 
+        (uint32_t)std::max(
+            RayTracingParameters.SunlightSampleCount / std::pow(RayTracingParameters.IndirectSampleReductionFactor, RayTracingParameters.IndirectSampleBounceCount - RemainingEvaluationCount), 
+            1.
+            ) :
+        RayTracingParameters.SunlightSampleCount;
+    uint32_t EmissiveSampleCount = RayTracingParameters.IndirectSampleReductionFactor > 1 ? 
+        (uint32_t)std::max(
+            RayTracingParameters.EmissiveSurfaceSampleCount / std::pow(RayTracingParameters.IndirectSampleReductionFactor, RayTracingParameters.IndirectSampleBounceCount - RemainingEvaluationCount), 
+            1.
+            ) :
+        RayTracingParameters.EmissiveSurfaceSampleCount;
+    uint32_t IndirectSampleCount = RayTracingParameters.IndirectSampleReductionFactor > 1 ? 
+        (uint32_t)std::max(
+            RayTracingParameters.IndirectSampleCount / std::pow(RayTracingParameters.IndirectSampleReductionFactor, RayTracingParameters.IndirectSampleBounceCount - RemainingEvaluationCount), 
+            1.
+            ) :
+        RayTracingParameters.IndirectSampleCount;
+
     Vector3f finalColor = 0.f;
     
     // Emissive

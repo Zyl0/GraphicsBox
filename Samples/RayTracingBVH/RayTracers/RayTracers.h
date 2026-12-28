@@ -51,8 +51,8 @@ struct RayTracerFrameParameters
     
     bool RenderIndirectLight = true;
     int IndirectSampleCount = 128;
-    int IndirectSampleBounceCount = 1;
-    int IndirectSampleReductionFactor = 2;
+    int IndirectSampleBounceCount = 2;
+    int IndirectSampleReductionFactor = 8;
     
     bool RenderEmissiveIndirectLights = true;
     int EmissiveSurfaceSampleCount = 1;
