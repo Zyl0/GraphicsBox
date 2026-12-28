@@ -182,6 +182,27 @@ static Vector4f ShadeHit(const TraceRayBVH& CurrentHit, const RayTracerFramePara
         Alpha = PixRoughness * PixRoughness;
     }
     
+    // Sub rays properties
+    uint32_t ReducedSampleCount;
+    ReducedSampleCount = std::max(RayTracingParameters.SunlightSampleCount, 1);
+    for (uint32_t i = RemainingEvaluationCount; (int)i < RayTracingParameters.IndirectSampleBounceCount - 1; i++)
+    {
+        ReducedSampleCount = std::max((int)ReducedSampleCount / RayTracingParameters.IndirectSampleReductionFactor, 1);
+    }
+    uint32_t SunLightSampleCount = RayTracingParameters.IndirectSampleReductionFactor > 1 ? ReducedSampleCount : RayTracingParameters.SunlightSampleCount;
+    ReducedSampleCount = std::max(RayTracingParameters.EmissiveSurfaceSampleCount, 1);
+    for (uint32_t i = RemainingEvaluationCount; (int)i < RayTracingParameters.IndirectSampleBounceCount; i++)
+    {
+        ReducedSampleCount = std::max((int)ReducedSampleCount / RayTracingParameters.IndirectSampleReductionFactor, 1);
+    }
+    uint32_t EmissiveSampleCount = RayTracingParameters.IndirectSampleReductionFactor > 1 ? ReducedSampleCount : RayTracingParameters.EmissiveSurfaceSampleCount;
+    ReducedSampleCount = std::max(RayTracingParameters.IndirectSampleCount, 0);
+    for (uint32_t i = RemainingEvaluationCount; (int)i < RayTracingParameters.IndirectSampleBounceCount; i++)
+    {
+        ReducedSampleCount = std::max((int)ReducedSampleCount / RayTracingParameters.IndirectSampleReductionFactor, 1);
+    }
+    uint32_t IndirectSampleCount = RayTracingParameters.IndirectSampleReductionFactor > 1 ? ReducedSampleCount : RayTracingParameters.IndirectSampleCount;
+    
     Vector3f finalColor = 0.f;
     
     // Emissive
@@ -210,7 +231,7 @@ static Vector4f ShadeHit(const TraceRayBVH& CurrentHit, const RayTracerFramePara
                 };
                 
                 uint32_t HitCount = 0;
-                for (uint32_t SunSample = 0; SunSample < RayTracingParameters.SunlightSampleCount; SunSample++)
+                for (uint32_t SunSample = 0; SunSample < SunLightSampleCount; SunSample++)
                 {
                     // Halton version
                     // const float rx = Halton<2>(SunSample);
@@ -270,7 +291,7 @@ static Vector4f ShadeHit(const TraceRayBVH& CurrentHit, const RayTracerFramePara
     }
     
     // Emissive lighting
-    if (RayTracingParameters.RenderEmissiveIndirectLights && RayTracingParameters.EmissiveSurfaceSampleCount > 0)
+    if (RayTracingParameters.RenderEmissiveIndirectLights && EmissiveSampleCount > 0)
     {
         for (const auto& emissiveElement : ShadingContext.EmissiveElements)
         {
@@ -288,8 +309,8 @@ static Vector4f ShadeHit(const TraceRayBVH& CurrentHit, const RayTracerFramePara
 
             if(CosThetaV > 0 && CosThetaL > 0)
             {
-                float Visibility = (float)(RayTracingParameters.EmissiveSurfaceSampleCount);
-                for (uint32_t EmissiveSample = 0; EmissiveSample < RayTracingParameters.EmissiveSurfaceSampleCount; ++EmissiveSample)
+                float Visibility = (float)(EmissiveSampleCount);
+                for (uint32_t EmissiveSample = 0; EmissiveSample < EmissiveSampleCount; ++EmissiveSample)
                 {
                     Vector3f samplePosition {};
                     samplePosition.x = LinearInterpolate(emissiveElement.second.a.x, emissiveElement.second.b.x,ShadingContext.Uniform( ShadingContext.RNG ));
@@ -325,7 +346,7 @@ static Vector4f ShadeHit(const TraceRayBVH& CurrentHit, const RayTracerFramePara
                         break;
                     }
                 }
-                Visibility /= (float)(RayTracingParameters.EmissiveSurfaceSampleCount);
+                Visibility /= (float)(EmissiveSampleCount);
             
                 float VdotH = Dot(h, v);
                 Vector3f F = Rendering::Fresnel(VdotH, F0);
@@ -349,7 +370,7 @@ static Vector4f ShadeHit(const TraceRayBVH& CurrentHit, const RayTracerFramePara
     }
     
     // Indirect lighting
-    if (RayTracingParameters.RenderIndirectLight && RayTracingParameters.IndirectSampleCount > 0)
+    if (RayTracingParameters.RenderIndirectLight && IndirectSampleCount > 0)
     {
         Vector3f LocalTangent = (RotationX * LocalNormal);
         Vector3f LocalBiTangent = Cross(LocalNormal, LocalTangent);
@@ -364,7 +385,7 @@ static Vector4f ShadeHit(const TraceRayBVH& CurrentHit, const RayTracerFramePara
         Vector3f vNormalSpace = InvTBN * v;
 
         Vector3f sum = Vector3f(0); float weight = 0.f;
-        for (size_t i = 0; i < RayTracingParameters.IndirectSampleCount; ++i)
+        for (size_t i = 0; i < IndirectSampleCount; ++i)
         {
             float u1, u2;
             if (i == 0)

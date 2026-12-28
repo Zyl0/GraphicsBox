@@ -582,15 +582,7 @@ public:
         
         if (ImGui::Button("Take shaded screenshot BVH"))
         {
-            std::filesystem::path exportPath = std::filesystem::path(TEMP_DIR) / "shadedScreenshotBVH.bmp";
-
-            auto start= std::chrono::high_resolution_clock::now();
             RayTracedScreenshotBVHShaded();
-            auto stop= std::chrono::high_resolution_clock::now();
-            long cpu= std::chrono::duration_cast<std::chrono::milliseconds>(stop - start).count();
-            EngineLoggerLogF("Ray traced screenshot with BVH took %ld ms", cpu);
-            
-            ImageStore(exportPath, *m_WriteImage, Image::BMP);
         }
         
         ImGui::Separator();
@@ -618,14 +610,17 @@ public:
             // ImGui::SliderInt("Multi Sample Count", &m_RayTracingParameters.m_MultiSampleCount, 1, 32);
             
             ImGui::Checkbox("Render Direct Lights", &m_RayTracingParameters.RenderSunlight);
-            ImGui::SliderInt("Sunlight ray count", &m_RayTracingParameters.SunlightSampleCount, 1, 16);
+            ImGui::SliderInt("Sunlight ray count", &m_RayTracingParameters.SunlightSampleCount, 1, 64);
             
             ImGui::Checkbox("Render Indirect Lighting", &m_RayTracingParameters.RenderIndirectLight);
             ImGui::SliderInt("Indirect Sample Count", &m_RayTracingParameters.IndirectSampleCount, 1, 1024);
             ImGui::SliderInt("Indirect Bounce Count", &m_RayTracingParameters.IndirectSampleBounceCount, 1, 8);
+            ImGui::SliderInt("Indirect Bonce Ray Reduction Factor", &m_RayTracingParameters.IndirectSampleReductionFactor, 1, 16);
             
             ImGui::Checkbox("Render Emissive Lighting", &m_RayTracingParameters.RenderEmissiveIndirectLights);
-            ImGui::SliderInt("Emissive Sample Count", &m_RayTracingParameters.EmissiveSurfaceSampleCount, 1, 16);
+            ImGui::SliderInt("Emissive Sample Count", &m_RayTracingParameters.EmissiveSurfaceSampleCount, 1, 64);
+            
+            ImGui::Checkbox("Render transparency", &m_RayTracingParameters.RenderTransparency);
         }
         
         ImGui::Separator();
@@ -668,20 +663,6 @@ public:
 
     void RayTracedScreenshotBVHShaded()
     {
-        ImageBuffer<Vector3t<uint8_t>> TargetImage(*m_WriteImage);
-        ImageBuffer<Vector3f> RTColorImage(*m_ColorBufferImage);
-        ImageBuffer<float> RTDepthImage(*m_DepthBufferImage);
-        
-        m_RayTracingParameters.Shading = m_ShadingParameters;
-        m_RayTracingParameters.AccelerationStructure = &(*m_CPUSceneTLAS);
-        m_RayTracingParameters.BLASes = m_CPUMeshesBLASs;
-        m_RayTracingParameters.Scene = &(*m_Scene);
-        RayTracerBVH_RenderShaded(RTColorImage, RTDepthImage, m_RayTracingParameters, m_RayTracingCamera);
-        
-        // TODO tonemapping
-        
-        const uint32_t Width = m_WriteImage->Width(); 
-        const uint32_t Height = m_WriteImage->Height();
         m_IsCapturing = true;
         m_CaptureJobSemaphore.store(false);
         
